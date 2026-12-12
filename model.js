@@ -49,14 +49,14 @@ const sum=a=>a.reduce((s,v)=>s+v,0);
 const mean=a=>a.length?sum(a)/a.length:NaN;
 function median(a){if(!a.length)return NaN;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2}
 function quantile(a,q){if(!a.length)return NaN;const b=a.slice().sort((x,y)=>x-y),i=(b.length-1)*q,l=Math.floor(i);return b[l]+(b[Math.min(l+1,b.length-1)]-b[l])*(i-l)}
-function solve3(A,y){ // 3x3 가우스 소거
-  const M=A.map((r,i)=>[...r,y[i]]);
-  for(let i=0;i<3;i++){
-    let p=i;for(let j=i+1;j<3;j++)if(Math.abs(M[j][i])>Math.abs(M[p][i]))p=j;
+function solve(A,y){ // 가우스 소거
+  const M=A.map((r,i)=>[...r,y[i]]),N=y.length;
+  for(let i=0;i<N;i++){
+    let p=i;for(let j=i+1;j<N;j++)if(Math.abs(M[j][i])>Math.abs(M[p][i]))p=j;
     [M[i],M[p]]=[M[p],M[i]];
-    for(let j=0;j<3;j++)if(j!==i){const f=M[j][i]/M[i][i];for(let k=i;k<4;k++)M[j][k]-=f*M[i][k]}
+    for(let j=0;j<N;j++)if(j!==i){const f=M[j][i]/M[i][i];for(let k=i;k<=N;k++)M[j][k]-=f*M[i][k]}
   }
-  return M.map((r,i)=>r[3]/r[i]);
+  return M.map((r,i)=>r[N]/r[i]);
 }
 
 // ───────── 예측 모델 ─────────
@@ -66,8 +66,13 @@ const CH=["hall","dl"];
 const FLAT=new Set(["xmas","hol_wd"]);
 const dowF=(di,n,e)=>e&&FLAT.has(e.key)?1:di[dowOf(n)];
 const HIST=1100;                 // 학습에 쓰는 과거 일수(약 3년)
-const wxVec=w=>[Math.min(w.rain,40)/20,w.tx<=0?1:0,w.tx>=32?1:0];   // 비 / 영하 / 폭염
-const hasWx=w=>w&&isFinite(w.rain)&&isFinite(w.tx);
+// 눈 자료가 따로 없어서 강수와 기온으로 짐작한다: 1mm 이상, 최저 0℃ 이하, 최고 4℃ 이하
+const isSnow=w=>w.rain>=1&&w.tn<=0&&w.tx<=4;
+const isCold=w=>w.tn<=-10;                  // 한파: 아침 최저 −10℃ 이하
+// 비(20mm당 1) / 눈 / 추위(최저 −5℃ 아래로 5℃마다 1) / 폭염
+const wxVec=w=>{const s=isSnow(w);return[s?0:Math.min(w.rain,40)/20,s?1:0,Math.min(Math.max(-5-w.tn,0),10)/5,w.tx>=32?1:0]};
+const IX=[0,1,2,3];
+const hasWx=w=>w&&isFinite(w.rain)&&isFinite(w.tx)&&isFinite(w.tn);
 
 /* rows: [{n,total,hall,dl,...}] (total>0만), wx: Map(dayNum→{tx,tn,rain,cloud}), origin: 이 날 '이전' 데이터만 사용 */
 function train(rows,wx,origin,opt){
@@ -102,15 +107,15 @@ function train(rows,wx,origin,opt){
     for(const k in g){ // 표본이 적은 효과는 '효과 없음' 쪽으로 살짝 당김 (크리스마스는 매년 뚜렷해서 예외)
       const sh=(k==="xmas"||k==="eve")?0:1;evf[k]=Math.exp(sum(g[k])/(g[k].length+sh));evn[k]=g[k].length;
     }
-    // 날씨: 평소 대비 비율(log)을 비·영하·폭염으로 설명 (릿지 회귀)
-    let beta=[0,0,0],mu=[0,0,0];
+    // 날씨: 평소 대비 비율(log)을 비·눈·추위·폭염으로 설명 (릿지 회귀)
+    let beta=IX.map(()=>0),mu=IX.map(()=>0);
     if(!opt.noWx){
       const X=[],Y=[];
       ratio.forEach((v,i)=>{const w=wx&&wx.get(R[i].n);if(ev[i]||!(v>0)||!hasWx(w))return;const l=Math.log(v);if(Math.abs(l)<.6){X.push(wxVec(w));Y.push(l)}});
       if(X.length>200){
-        mu=[0,1,2].map(j=>mean(X.map(x=>x[j])));const my=mean(Y);
-        const A=[0,1,2].map(i=>[0,1,2].map(j=>sum(X.map(x=>(x[i]-mu[i])*(x[j]-mu[j])))+(i===j?5:0)));
-        beta=solve3(A,[0,1,2].map(j=>sum(X.map((x,k)=>(x[j]-mu[j])*(Y[k]-my)))));
+        mu=IX.map(j=>mean(X.map(x=>x[j])));const my=mean(Y);
+        const A=IX.map(i=>IX.map(j=>sum(X.map(x=>(x[i]-mu[i])*(x[j]-mu[j])))+(i===j?5:0)));
+        beta=solve(A,IX.map(j=>sum(X.map((x,k)=>(x[j]-mu[j])*(Y[k]-my)))));
       }
     }
     out.ch[c]={di,level,evf,evn,beta,mu};
@@ -149,13 +154,18 @@ function backtest(rows,wx,lastMon,weeks,opt){
   const abs=a=>a.map(Math.abs);
   return{weeks:wk.length,days:day,day:mean(day),week:mean(abs(wk)),weekP80:quantile(abs(wk),.8),naive:mean(abs(nv)),errs:wk};
 }
-// 날씨 조건별 '평소 대비' 중앙값 (기념일 제외)
-function weatherEffects(m,wx){
-  const defs=[["비 5~20mm",w=>w.rain>=5&&w.rain<20],["큰비 20mm 이상",w=>w.rain>=20],["종일 영하",w=>w.tx<=0],["폭염 32℃ 이상",w=>w.tx>=32]];
-  const dry=w=>w.rain<1&&w.tx>0&&w.tx<32;
-  const pick=(c,f)=>m.ratio[c].filter(r=>!r.ev&&r.v>0&&hasWx(wx.get(r.n))&&f(wx.get(r.n))).map(r=>r.v);
-  const b={hall:median(pick("hall",dry)),dl:median(pick("dl",dry))};
-  return defs.map(([name,f])=>{const h=pick("hall",f),d=pick("dl",f);return{name,n:h.length,hall:median(h)/b.hall-1,dl:median(d)/b.dl-1}});
+// 계절별로 볼 날씨. base는 비교 기준이 되는 '평범한 날'
+const SEASONS={
+win:{name:"겨울",months:[12,1,2],base:w=>w.rain<1&&w.tx>0&&!isCold(w),defs:[["눈·진눈깨비",isSnow],["겨울비",w=>w.rain>=1&&!isSnow(w)],["한파 −10℃ 이하",isCold],["종일 영하",w=>w.tx<=0]]},
+mid:{name:"봄·가을",months:[3,4,5,9,10,11],base:w=>w.rain<1&&w.tn>0,defs:[["비 5~20mm",w=>w.rain>=5&&w.rain<20],["큰비 20mm 이상",w=>w.rain>=20],["아침 영하",w=>w.tn<=0]]},
+sum:{name:"여름",months:[6,7,8],base:w=>w.rain<1&&w.tx<32,defs:[["비 5~20mm",w=>w.rain>=5&&w.rain<20],["큰비 20mm 이상",w=>w.rain>=20],["폭염 32℃ 이상",w=>w.tx>=32],["열대야 25℃ 이상",w=>w.tn>=25]]}};
+const seasonOf=n=>Object.keys(SEASONS).find(k=>SEASONS[k].months.includes(fromN(n).m));
+// 그 계절의 날씨별 '평범한 날 대비' 중앙값 (기념일 제외)
+function weatherEffects(m,wx,season){
+  const S=SEASONS[season];
+  const pick=(c,f)=>m.ratio[c].filter(r=>!r.ev&&r.v>0&&S.months.includes(fromN(r.n).m)&&hasWx(wx.get(r.n))&&f(wx.get(r.n))).map(r=>r.v);
+  const b={hall:median(pick("hall",S.base)),dl:median(pick("dl",S.base))};
+  return S.defs.map(([name,f])=>{const h=pick("hall",f),d=pick("dl",f);return{name,n:h.length,hall:median(h)/b.hall-1,dl:median(d)/b.dl-1}});
 }
 
 // ───────── 시트 읽기 ─────────
@@ -185,6 +195,6 @@ function makeRow(n,r,c,total){
   return o;
 }
 
-const api={DOWK,toN,fromN,dowOf,monOf,iso,isoN,md,mdw,todayN,HOL,HOL_LAST_YEAR,eventOf,sum,mean,median,train,predict,wxFactor,backtest,weatherEffects,num,mapCols,makeRow,PAY,hasWx};
+const api={DOWK,toN,fromN,dowOf,monOf,iso,isoN,md,mdw,todayN,HOL,HOL_LAST_YEAR,eventOf,sum,mean,median,train,predict,wxFactor,backtest,weatherEffects,SEASONS,seasonOf,isSnow,isCold,num,mapCols,makeRow,PAY,hasWx};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.PBModel=api;
 })(typeof window!=="undefined"?window:globalThis);

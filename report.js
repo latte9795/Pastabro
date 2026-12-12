@@ -2,16 +2,18 @@
    계산은 model.js, 시트 읽기 보조 함수(parseSheet·getColIdx·getRowTotal)는 sales.html에 있다. */
 window.PBReport=(function(){
 "use strict";
+if(typeof Chart==="undefined")return{open(){document.getElementById("alytBody").innerHTML='<div class="alytErr">그래프 도구를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</div>'}};
 const M=PBModel,{md,mdw,dowOf,monOf,iso,isoN,sum}=M;
 
 // ───────── 색 ─────────
-const C={act:"#196b24",fore:"#2f6b38",g1:"#a3a4a1",g2:"#c4c5c2",g3:"#dcddd9",ink:"#1a1a1a",sub:"#555554",grid:"#e9ebe8",
-  sage:"#869a89",sageL:"#c1cbc2",hall:"#196b24",baemin:"#c9791a",coupang:"#4a86c8",etc:"#bcbdb9",dl:"#2c5fa8",up:"#963130",down:"#2c5fa8"};
+// 실제=빨강, 예상=초록 점선, 지난 기록=옅은 회색 / 오름=빨강, 내림=파랑(주식과 같게)
+const C={act:"#b92f27",fore:"#3d9a55",green:"#196b24",g1:"#b8b9b6",g2:"#cdceca",g3:"#dfe0dc",ink:"#1a1a1a",sub:"#555554",grid:"#e9ebe8",
+  sage:"#869a89",sageL:"#c1cbc2",hall:"#196b24",baemin:"#c9791a",coupang:"#4a86c8",etc:"#bcbdb9",dl:"#2c5fa8",shop:"#963130",up:"#b92f27",down:"#1f5fc4"};
 const CHN=[["hall","홀"],["baemin","배민"],["coupang","쿠팡이츠"],["etc","기타(요기요·땡겨요)"]];
 const YEAR_COLORS=["#196b24","#c9791a","#4a86c8","#9a6fb0","#8c8c88","#b59a4a","#5a8a8a"];
 
 // ───────── 상태 ─────────
-const S={rows:[],map:new Map(),weeks:[],failed:[],last:0,base:0,wx:new Map(),wxOk:null,bt:null,range:52,grow:"wow",share:"pct",pay:"week",years:null,models:new Map()};
+const S={rows:[],map:new Map(),weeks:[],failed:[],last:0,base:0,wx:new Map(),wxOk:null,bt:null,range:52,grow:"wow",share:"pct",pay:"week",cs:"week",season:M.seasonOf(M.todayN()),iss:[],years:null,models:new Map()};
 const charts={};
 let opened=false;
 
@@ -26,16 +28,19 @@ function won(v){ // 1,234만 / 1억 234만
 }
 const full=v=>v==null?"-":"₩"+Math.round(v).toLocaleString();
 const flat=p=>p==null||!isFinite(p)||Math.abs(p)<.0005;
-const pct=p=>p==null||!isFinite(p)?"-":(flat(p)?"":p>0?"△":"▽")+(Math.abs(p)*100).toFixed(1)+"%";
+const pct=p=>p==null||!isFinite(p)?"-":(flat(p)?"":p>0?"▲":"▼")+(Math.abs(p)*100).toFixed(1)+"%";
 const cls=p=>flat(p)?"neu":p>0?"up":"down";
+const chg=p=>`<span class="${cls(p)}">${pct(p)}</span>`;
 const eun=w=>{const c=w.charCodeAt(w.length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28===0?"는":"은")}; // 은/는
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function wxIcon(w){
   if(!M.hasWx(w))return"";
-  if(w.rain>=1)return w.tx<=2?"❄️":w.rain>=20?"🌧️":"🌦️";
+  if(M.isSnow(w))return"❄️";
+  if(w.rain>=1)return w.rain>=20?"🌧️":"🌦️";
+  if(M.isCold(w))return"🥶";
   return w.cloud>=60?"☁️":"☀️";
 }
-const wxText=w=>M.hasWx(w)?`${Math.round(w.tx)}℃${w.rain>=1?` ${Math.round(w.rain)}mm`:""}`:"";
+const wxText=w=>M.hasWx(w)?`${w.tn<=-5?Math.round(w.tx)+"/"+Math.round(w.tn):Math.round(w.tx)}℃${w.rain>=1?` ${Math.round(w.rain)}mm`:""}`:"";
 
 // ───────── 매출 데이터 ─────────
 const SHEETS="https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID;
@@ -158,6 +163,14 @@ Chart.register({id:"cross",afterDatasetsDraw(c,a,o){ // 가리키는 날짜의 �
   if(!o||!o.on)return;const t=c.tooltip&&c.tooltip.getActiveElements&&c.tooltip.getActiveElements();if(!t||!t.length)return;
   const x=t[0].element.x,{top,bottom}=c.chartArea,g=c.ctx;g.save();g.strokeStyle="#b9bcb7";g.lineWidth=1;g.beginPath();g.moveTo(x,top);g.lineTo(x,bottom);g.stroke();g.restore();
 }});
+Chart.register({id:"today",afterDatasetsDraw(c,a,o){ // ★ 오늘
+  if(!o||!(o.i>=0))return;
+  const x=c.scales.x.getPixelForValue(o.i),{top,bottom,left,right}=c.chartArea,g=c.ctx;if(x<left-1||x>right+1)return;
+  g.save();g.strokeStyle=C.ink;g.globalAlpha=.4;g.lineWidth=1;g.setLineDash([2,3]);g.beginPath();g.moveTo(x,top-2);g.lineTo(x,bottom);g.stroke();
+  g.globalAlpha=1;g.fillStyle=C.ink;g.font="700 11.5px 'Noto Sans KR',sans-serif";g.textAlign="center";g.textBaseline="bottom";
+  const t="★ 오늘",w=g.measureText(t).width/2;g.fillText(t,Math.min(Math.max(x,left+w),right-w),top-4);g.restore();
+}});
+const PAD={padding:{top:20}};
 function draw(id,cfg){
   if(charts[id]){charts[id].destroy();delete charts[id]}
   const c=el(id);if(!c)return null;
@@ -193,7 +206,7 @@ function frame(){
       <div class="box h220"><canvas id="cMonth"></canvas></div>
     </section>
     <section class="card">
-      <div class="ch"><h3>앞으로 2주 전망</h3><span class="cs"><i class="dot" style="background:${C.act}"></i>기념일·공휴일</span></div>
+      <div class="ch"><h3>앞으로 2주 전망</h3><span class="cs"><i class="dot" style="background:${C.green}"></i>기념일·공휴일</span></div>
       <div class="hero" id="nxHero"></div>
       <div class="box h220"><canvas id="cNext"></canvas></div>
     </section>
@@ -220,9 +233,10 @@ function frame(){
     <section class="card">
       <div class="ch"><h3>다가오는 대목</h3></div>
       <div id="evList"></div>
-      <div class="ch mt"><h3>날씨가 매출에 준 영향</h3></div>
-      <div class="cs">비 없는 날의 같은 요일과 비교, 최근 3년 우리 가게 매출</div>
+      <div class="ch mt"><h3>날씨가 매출에 준 영향</h3><div class="seg sm" data-seg="season"><button data-v="win">겨울</button><button data-v="mid">봄·가을</button><button data-v="sum">여름</button></div></div>
+      <div class="cs" id="wxSub"></div>
       <div class="box h200" id="wxBox"><canvas id="cWx"></canvas></div>
+      <div class="cs" style="margin-top:10px">코스피·환율·유가·국제정세 불안 지수와도 맞춰 봤습니다(2023년 5월~2026년 4월, 156주). 매출과 뚜렷한 관계가 없어 예상에는 넣지 않았습니다.</div>
     </section>
   </div>
   <div class="sec"><h2>연도 비교</h2><div class="yc" id="yearChks"></div></div>
@@ -236,9 +250,11 @@ function frame(){
     <div class="box h260"><canvas id="cYearWeek"></canvas></div>
   </section>
   <section class="card" id="csCard">
-    <div class="ch"><h3>배달 취소·재조리 기록</h3><span class="cs">매출표의 취소건 메모를 낱말로 자동 분류</span></div>
+    <div class="ch"><h3>배달 취소·재조리 기록</h3><div class="seg sm" data-seg="cs"><button data-v="week">주별</button><button data-v="month">월별</button></div></div>
+    <div class="csw" id="csWarn"></div>
     <div class="cline" id="csLine"></div>
     <div class="box h200"><canvas id="cCs"></canvas></div>
+    <div class="cs">매출표의 취소건 메모를 낱말로 자동 분류한 값입니다.</div>
     <details><summary>최근 기록 보기</summary><ul class="notes" id="csNotes"></ul></details>
   </section>
   <div class="foot" id="foot"></div>`;
@@ -247,7 +263,7 @@ function frame(){
   document.querySelectorAll("#alytBody [data-seg]").forEach(g=>g.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;const k=g.dataset.seg;
     S[k]=k==="range"?+b.dataset.v:b.dataset.v;segs();
-    if(k==="range"){flow();share()}else({grow,share,pay})[k]();
+    if(k==="range"){flow();share()}else({grow,share,pay,cs,season})[k]();
   }));
 }
 function segs(){document.querySelectorAll("#alytBody [data-seg]").forEach(g=>g.querySelectorAll("button").forEach(b=>{const on=String(S[g.dataset.seg])===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}))}
@@ -267,7 +283,7 @@ function weekData(){
 }
 const tile=(l,v,s,c)=>`<div class="tile"><div class="tl">${l}</div><div class="tv ${c||""}">${v}</div><div class="ts">${s||"&nbsp;"}</div></div>`;
 function renderWeek(){
-  const W=weekData(),{mon,d,done,land}=W,ended=!land.k;
+  const W=weekData(),{mon,d,done,land}=W,ended=!land.k,T=M.todayN();
   el("baseDate").value=iso(S.base);el("baseDate").min=iso(minBase());el("baseDate").max=iso(maxBase());
   el("wPrev").disabled=S.base<=minBase();el("wNext").disabled=S.base>=maxBase();
   el("wLabel").textContent=`${mdw(mon)} ~ ${mdw(mon+6)}`;
@@ -278,25 +294,25 @@ function renderWeek(){
     ?tile("예상 매출",won(land.total),"아직 실제 매출 없음")
     :tile(ended?"한 주 매출":`${M.DOWK[dowOf(thru)]}요일까지 매출`,won(land.done),ended?"마감":`예상 마감 ${won(land.total)}`)
      +tile("예상 대비",pct(W.vf),"같은 요일까지 비교",cls(W.vf))+ct("1주 전 대비",W.c1)+ct("4주 전(저번달) 대비",W.c4)+ct("작년 같은 주 대비",W.cy);
-  // 회색 3단계=과거, 녹색 실선=실제, 녹색 점선=예상
+  // 옅은 회색 3단계=과거, 빨간 실선=실제, 초록 점선=예상
   const ln=(label,k,color,o)=>Object.assign({label,data:d.map(x=>x[k]),borderColor:color,backgroundColor:color,borderWidth:3,pointRadius:0,pointHoverRadius:5,borderJoinStyle:"round",borderCapStyle:"round",spanGaps:true},o);
   draw("cWeek",{type:"line",data:{labels:d.map(x=>M.DOWK[dowOf(x.n)]),datasets:[
     ln("실제","a",C.act,{data:d.map(x=>x.open?x.a:null),borderWidth:3.5,pointRadius:4.5,pointBorderColor:"#fff",pointBorderWidth:2,order:0}),
     ln("예상","f",C.fore,{borderDash:[.5,7],borderWidth:4,order:1}),
     ln("1주 전","l1",C.g1,{order:2}),ln("4주 전(저번달)","l4",C.g2,{order:3}),ln("작년 같은 주","ly",C.g3,{order:4})]},
-    options:{interaction:near,plugins:{cross:{on:true},legend:{position:"bottom"},tooltip:{callbacks:{
+    options:{layout:PAD,interaction:near,plugins:{cross:{on:true},today:{i:d.findIndex(x=>x.n===T)},legend:{position:"bottom"},tooltip:{callbacks:{
       title:t=>{const x=d[t[0].dataIndex];return mdw(x.n)+(x.ev?" · "+x.ev.name:"")+(M.hasWx(x.w)?`  ${wxIcon(x.w)} ${wxText(x.w)}`:"")},
       label:c=>` ${full(c.parsed.y)}  ${c.dataset.label}`}}},
       scales:{y:axY(),x:axX({ticks:{autoSkip:false,maxRotation:0,font:{size:12},callback(v,i){const x=d[i];return[M.DOWK[dowOf(x.n)]+(window.innerWidth<560?"":"요일"),wxIcon(x.w)]}}})}}});
-  const row=(h,f,c)=>`<tr class="${c||""}"><th>${h}</th>${d.map(x=>`<td>${f(x)}</td>`).join("")}<td class="sumc">${f(null)}</td></tr>`;
+  const row=(h,f,c)=>`<tr class="${c||""}"><th>${h}</th>${d.map(x=>`<td${x.n===T?' class="today"':""}>${f(x)}</td>`).join("")}<td class="sumc">${f(null)}</td></tr>`;
   const tot=k=>{const a=d.map(x=>x[k]).filter(v=>v!=null);return a.length?won(sum(a)):"-"};
-  el("wkTable").innerHTML=`<thead><tr><th></th>${d.map(x=>`<th class="${M.HOL.has(x.n)||dowOf(x.n)===0?"red":""}">${mdw(x.n)}${x.ev?`<div class="evt">${esc(x.ev.name)}</div>`:""}</th>`).join("")}<th class="sumc">합계</th></tr></thead><tbody>`
+  el("wkTable").innerHTML=`<thead><tr><th></th>${d.map(x=>`<th class="${M.HOL.has(x.n)||dowOf(x.n)===0?"red":""}${x.n===T?" today":""}">${x.n===T?'<div class="tdm">★ 오늘</div>':""}${mdw(x.n)}${x.ev?`<div class="evt">${esc(x.ev.name)}</div>`:""}</th>`).join("")}<th class="sumc">합계</th></tr></thead><tbody>`
     +row("날씨",x=>x?`${wxIcon(x.w)}<div class="wx">${wxText(x.w)||"-"}</div>`:"")
     +row("실제",x=>x?(x.open?won(x.a):x.n<=S.last?"휴무":"-"):(done.length?won(land.done):"-"),"st")
     +row("예상",x=>x?won(x.f):tot("f"))
     +row("차이",x=>{const p=x?(x.open&&x.f?x.a/x.f-1:null):W.vf;return`<span class="${cls(p)}">${pct(p)}</span>`})
     +row("1주 전",x=>x?won(x.l1):tot("l1"),"dim")+row("4주 전",x=>x?won(x.l4):tot("l4"),"dim")+row("작년",x=>x?won(x.ly):tot("ly"),"dim")+"</tbody>";
-  brief(W);pay();month();
+  brief(W);pay();month();cs();
 }
 
 // ───────── 한눈에 보기 ─────────
@@ -312,23 +328,40 @@ function upcoming(from,days){ // 평소보다 5% 이상 잘 팔리는 날
   }
   return out;
 }
+// 앞으로 7일 안의 눈·큰비·한파·폭염과 그 영향 (가장 센 날 기준)
+function wxAhead(t){
+  const g={};
+  for(let n=t;n<t+7;n++){
+    const w=S.wx.get(n),m=M.hasWx(w)&&modelFor(n);if(!m)continue;
+    const k=M.isSnow(w)?"눈":w.rain>=10?"비":M.isCold(w)?"한파":w.tx>=32?"폭염":null;if(!k)continue;
+    const v=k==="한파"?-w.tn:k==="폭염"?w.tx:w.rain,o=g[k]=g[k]||{days:[],v:-99};
+    o.days.push(n);if(v>o.v)Object.assign(o,{v,h:M.wxFactor(m,"hall",w)-1,d:M.wxFactor(m,"dl",w)-1});
+  }
+  return Object.entries(g).map(([k,o])=>{
+    const c=[["홀",o.h],["배달",o.d]].filter(x=>Math.abs(x[1])>=.02).map(([l,p])=>`${l} <span class="${cls(p)}">${p>0?"▲":"▼"}${(Math.abs(p)*100).toFixed(0)}%</span>`).join(", ");
+    const amt=k==="한파"?`최저 ${Math.round(-o.v)}℃`:k==="폭염"?`최고 ${Math.round(o.v)}℃`:`${Math.round(o.v)}mm`;
+    return`${mdw(o.days[0])}${o.days.length>1?` 등 ${o.days.length}일`:""} ${k} 예보(${amt}). ${c?`예상에 ${c} 반영했습니다.`:"매출 영향은 작을 것으로 봅니다."}`;
+  });
+}
 function briefLines(W){
   const L=[],{d,done,land,mon}=W,ended=!land.k,nm=/주$/.test(W.name)&&!/\d/.test(W.name)?W.name:`${md(mon)}~${md(mon+6)}`;
   if(done.length){
-    const t=done[done.length-1].n,c=[W.c1&&`1주 전보다 ${pct(W.c1.p)}`,W.cy&&`작년 같은 주보다 ${pct(W.cy.p)}`].filter(Boolean).join(", ");
+    const t=done[done.length-1].n,c=[W.c1&&`1주 전보다 ${chg(W.c1.p)}`,W.cy&&`작년 같은 주보다 ${chg(W.cy.p)}`].filter(Boolean).join(", ");
     L.push(`${nm} ${ended?"매출":M.DOWK[dowOf(t)]+"요일까지 매출"} <b>${won(land.done)}원</b>.${c?` ${c}.`:""}`);
-    if(W.vf!=null)L.push(Math.abs(W.vf)<.03?"예상과 거의 같은 흐름입니다.":`예상보다 ${(Math.abs(W.vf)*100).toFixed(0)}% ${W.vf>0?"더 팔렸습니다":"덜 팔렸습니다"}.`);
+    if(W.vf!=null)L.push(Math.abs(W.vf)<.03?"예상과 거의 같은 흐름입니다.":`예상보다 <span class="${cls(W.vf)}">${(Math.abs(W.vf)*100).toFixed(0)}% ${W.vf>0?"더":"덜"}</span> 팔렸습니다.`);
   }
   if(!ended)L.push(`${nm} 마감 예상은 <b>${won(land.total)}원</b>${land.pm?` (±${won(land.pm)})`:""}입니다.`);
   const big=done.filter(x=>x.f).map(x=>({x,p:x.a/x.f-1})).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p))[0];
   if(big&&Math.abs(big.p)>=.15){
     const w=big.x.w,why=[big.x.ev&&big.x.ev.name,M.hasWx(w)&&w.rain>=5&&`비 ${Math.round(w.rain)}mm`].filter(Boolean).join(", ");
-    L.push(`예상과 가장 달랐던 날은 ${M.DOWK[dowOf(big.x.n)]}요일: ${won(big.x.a)}원, 예상 대비 ${pct(big.p)}${why?` (${esc(why)})`:""}.`);
+    L.push(`예상과 가장 달랐던 날은 ${M.DOWK[dowOf(big.x.n)]}요일: ${won(big.x.a)}원, 예상 대비 ${chg(big.p)}${why?` (${esc(why)})`:""}.`);
   }
+  const X=csWeek(mon);
+  const P=csWeek(mon-7); // 이번 주가 아직 조용하면 지난주에 많았던 것을 알려준다
+  if(X.mon===mon&&X.I.length>=2)L.push(csText(X));else if(!ended&&P.hot)L.push(csText(P));
   if(mon+6>=S.last){ // 앞날 이야기는 최근 주를 볼 때만
     const t=Math.max(S.last+1,M.todayN());
-    let z=null;for(let n=t;n<t+7;n++){const w=S.wx.get(n);if(M.hasWx(w)&&w.rain>=10&&(!z||w.rain>z.w.rain))z={n,w}}
-    if(z&&modelFor(z.n)){const p=M.wxFactor(modelFor(z.n),"hall",z.w)-1;L.push(`${mdw(z.n)} ${z.w.tx<=2?"눈·비":"비"} ${Math.round(z.w.rain)}mm 예보. 홀 매출이 ${(Math.abs(p)*100).toFixed(0)}%쯤 ${p<0?"줄":"늘"} 수 있습니다.`)}
+    L.push(...wxAhead(t));
     const u=upcoming(t,21).sort((a,b)=>b.x-a.x)[0];
     if(u&&u.x>1.1)L.push(`${mdw(u.n)} ${eun(esc(u.name))} 평소의 <b>${u.x.toFixed(1)}배</b>, 약 ${won(u.f)}원 예상. 재료와 인력을 미리 챙기세요.`);
   }
@@ -362,9 +395,10 @@ function month(){
   const ds=(label,data,color,x)=>Object.assign({label,data,borderColor:color,backgroundColor:color,borderWidth:2.5,pointRadius:0,pointHoverRadius:4},x);
   const D=[ds("실제",A,C.act,{borderWidth:3})];
   if(L.k)D.push(ds("예상",F,C.fore,{borderDash:[.5,6],borderCapStyle:"round",borderWidth:3.5}));
+  const T=M.todayN();
   if(p)D.push(ds("전달",cum(pa,a-1),C.g1));if(y)D.push(ds(`작년 ${o.m}월`,cum(ya,yb),C.g2));
   draw("cMonth",{type:"line",data:{labels:[...Array(31)].map((_,i)=>i+1),datasets:D},
-    options:{interaction:near,plugins:{cross:{on:true},legend:{position:"bottom"},tooltip:{filter:x=>!(x.dataset.label==="예상"&&A[x.dataIndex]!=null),callbacks:{title:t=>t.length?`${t[0].label}일까지 누적`:"",label:c=>` ${won(c.parsed.y)}원  ${c.dataset.label}`}}},
+    options:{layout:PAD,interaction:near,plugins:{cross:{on:true},today:{i:T>=a&&T<=b?T-a:-1},legend:{position:"bottom"},tooltip:{filter:x=>!(x.dataset.label==="예상"&&A[x.dataIndex]!=null),callbacks:{title:t=>t.length?`${t[0].label}일까지 누적`:"",label:c=>` ${won(c.parsed.y)}원  ${c.dataset.label}`}}},
       scales:{y:axY({ticks:{maxTicksLimit:5,callback:v=>won(v)}}),x:axX({ticks:{maxTicksLimit:8,maxRotation:0,callback:(v,i)=>(i+1)+"일"}})}}});
 }
 
@@ -375,8 +409,8 @@ function nextTwo(){
   const a=sum(d.slice(0,7).map(x=>x.f.total)),e=err(7);
   el("nxHero").innerHTML=`<b>${won(a)}원</b>${e?`<span class="pm">±${won(a*e)}</span>`:""}<div class="cs">앞으로 7일 예상 (${mdw(s)} ~ ${mdw(s+6)})</div>`;
   draw("cNext",{type:"bar",data:{labels:d.map(x=>mdw(x.n)),datasets:[
-    {label:"예상",data:d.map(x=>x.f.total),backgroundColor:d.map(x=>x.f.noWx>x.f.usual*1.05?C.act:C.sage),borderRadius:{topLeft:4,topRight:4},maxBarThickness:24}]},
-    options:{interaction:near,plugins:{legend:{display:false},tooltip:{...sq,callbacks:{title:t=>{const x=d[t[0].dataIndex];return mdw(x.n)+(x.e?" · "+x.e.name:"")+(M.hasWx(x.w)?`  ${wxIcon(x.w)} ${wxText(x.w)}`:"")},label:c=>` 예상 ${full(c.parsed.y)}`,
+    {label:"예상",data:d.map(x=>x.f.total),backgroundColor:d.map(x=>x.f.noWx>x.f.usual*1.05?C.green:C.sage),borderRadius:{topLeft:4,topRight:4},maxBarThickness:24}]},
+    options:{layout:PAD,interaction:near,plugins:{today:{i:d.findIndex(x=>x.n===M.todayN())},legend:{display:false},tooltip:{...sq,callbacks:{title:t=>{const x=d[t[0].dataIndex];return mdw(x.n)+(x.e?" · "+x.e.name:"")+(M.hasWx(x.w)?`  ${wxIcon(x.w)} ${wxText(x.w)}`:"")},label:c=>` 예상 ${full(c.parsed.y)}`,
       afterLabel:c=>{const x=d[c.dataIndex],k=x.f.total/x.f.noWx-1,r=x.f.noWx/x.f.usual-1,o=[` 평소 ${M.DOWK[dowOf(x.n)]}요일 ${won(x.f.usual)}`];if(Math.abs(r)>.01)o.push(` ${x.e.name} ${pct(r)}`);if(Math.abs(k)>.01)o.push(` 날씨 ${pct(k)}`);return o}}}},
       scales:{y:axY({ticks:{maxTicksLimit:5,callback:v=>won(v)}}),x:axX({ticks:{autoSkip:false,maxRotation:0,callback(v,i){const x=d[i];return[String(M.fromN(x.n).d),M.DOWK[dowOf(x.n)],wxIcon(x.w)]}}})}}});
 }
@@ -400,7 +434,7 @@ function flow(){
   el("flowSub").textContent=`최근 ${a.length}주 · 검은 선은 4주 평균`;
   const ds=[{type:"line",label:"4주 평균",data:a.map(w=>w.avg),borderColor:C.ink,backgroundColor:C.ink,borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.25,order:1},
     many?{type:"line",label:"주 매출",data:a.map(w=>w.full),borderColor:C.sage,backgroundColor:"rgba(134,154,137,.14)",fill:true,borderWidth:2,pointRadius:0,pointHoverRadius:4,order:2}
-    :{label:"주 매출",data:a.map(w=>w.t),backgroundColor:a.map((w,i)=>i===L?C.act:C.sage),stack:"w",...bars,borderRadius:a.length<30?{topLeft:4,topRight:4}:1,order:2}];
+    :{label:"주 매출",data:a.map(w=>w.t),backgroundColor:a.map((w,i)=>i===L?C.green:C.sage),stack:"w",...bars,borderRadius:a.length<30?{topLeft:4,topRight:4}:1,order:2}];
   if(!many&&a[L].rest)ds.push({label:"남은 날 예상",data:a.map((w,i)=>i===L?w.rest:null),backgroundColor:C.sageL,stack:"w",...bars,order:2});
   draw("cFlow",{type:"bar",data:{labels:a.map(w=>md(w.mon)),datasets:ds},options:{interaction:near,plugins:{legend:{display:false},tooltip:{filter:x=>x.raw!=null,callbacks:{title:t=>wkTitle(a[t[0].dataIndex]),label:c=>` ${won(c.raw)}원  ${c.dataset.label}`,
     afterBody:t=>{const w=a[t[0].dataIndex],o=[`전주 대비 ${pct(w.wow)} · 작년 대비 ${pct(w.yoy)}`];if(w.ev.length)o.push([...new Set(w.ev)].join(", "));return o}}}},
@@ -441,10 +475,13 @@ function pay(){
 function events(){
   const now=M.todayN(),u=upcoming(Math.max(S.last+1,now),60).slice(0,6);
   el("evList").innerHTML=u.length?u.map(e=>`<div class="ev"><div class="evd">${e.n===now?"오늘":"D-"+(e.n-now)}</div><div class="evn"><b>${esc(e.name)}</b><span>${mdw(e.n)}${e.p?` · 작년 ${won(e.p.total)}`:""}</span></div><div class="evx">평소의 ${e.x.toFixed(1)}배<span>예상 ${won(e.f)}</span></div></div>`).join(""):'<div class="cs">앞으로 60일 안에 매출이 크게 오르는 날이 없습니다.</div>';
-  const m=modelFor(S.last+1);
+}
+function season(){
+  const m=modelFor(S.last+1),nm=M.SEASONS[S.season].name;
+  el("wxSub").textContent=`비·눈 없는 평범한 ${nm} 같은 요일과 비교, 최근 3년 우리 가게 매출`;
   if(!m||!S.wxOk||!S.wxOk.past){el("wxBox").innerHTML='<div class="cs pad">날씨 자료를 아직 불러오지 못했습니다.</div>';return}
   if(!el("cWx"))el("wxBox").innerHTML='<canvas id="cWx"></canvas>';
-  const w=M.weatherEffects(m,S.wx).filter(x=>x.n>=8);
+  const w=M.weatherEffects(m,S.wx,S.season).filter(x=>x.n>=8);
   draw("cWx",{type:"bar",data:{labels:w.map(x=>[x.name,`(${x.n}일)`]),datasets:[["홀","hall",C.hall],["배달","dl",C.dl]].map(([l,k,c])=>({label:l,data:w.map(x=>x[k]*100),backgroundColor:c,maxBarThickness:13,borderRadius:3,barPercentage:.85,categoryPercentage:.7}))},
     options:{indexAxis:"y",plugins:{legend:{position:"bottom",labels:sq},tooltip:{...sq,callbacks:{title:t=>w[t[0].dataIndex].name,label:c=>` ${c.dataset.label} ${pct(c.raw/100)}`}}},
       scales:{x:axY({grace:"18%",ticks:{maxTicksLimit:6,callback:v=>(v>0?"+":"")+Math.round(v)+"%"}}),y:axX({ticks:{autoSkip:false}})}},
@@ -460,14 +497,14 @@ function years(){
   yearCharts(ys,col);
 }
 function yearCharts(ys,col){
-  const on=ys.filter(y=>S.years.has(y)),cur=ys[0],lb=[];
+  const on=ys.filter(y=>S.years.has(y)),cur=ys[0],lb=[],now=M.fromN(M.todayN());
   for(let m=1;m<=12;m++)for(let d=1;d<=new Date(2001,m,0).getDate();d++)lb.push([m,d]);
   const cumOf=y=>{let t=0;return lb.map(([m,d])=>{const n=M.toN(y,m,d);if(n>S.last||n<S.rows[0].n)return null;t+=act(n);
     if(m===2&&d===28&&M.fromN(n+1).d===29)t+=act(n+1)||0; // 윤년 2/29은 2/28에 합침
     return t})};
   const line=(y,data,x)=>Object.assign({label:y+"년",data,borderColor:col(y),backgroundColor:col(y),borderWidth:y===cur?3:2,pointRadius:0,pointHoverRadius:4,order:ys.indexOf(y)},x);
   const ac=on.map(y=>[y,cumOf(y)]);
-  draw("cAccum",{type:"line",data:{labels:lb.map(([m,d])=>`${m}/${d}`),datasets:ac.map(([y,d])=>line(y,d))},options:{interaction:near,plugins:{cross:{on:true},legend:{display:false},tooltip:{callbacks:{title:t=>t[0].label+"까지",label:c=>` ${won(c.parsed.y)}원  ${c.dataset.label}`}},
+  draw("cAccum",{type:"line",data:{labels:lb.map(([m,d])=>`${m}/${d}`),datasets:ac.map(([y,d])=>line(y,d))},options:{layout:PAD,interaction:near,plugins:{cross:{on:true},today:{i:lb.findIndex(([m,d])=>m===now.m&&d===now.d)},legend:{display:false},tooltip:{callbacks:{title:t=>t[0].label+"까지",label:c=>` ${won(c.parsed.y)}원  ${c.dataset.label}`}},
     zoom:{zoom:{wheel:{enabled:true,speed:.1},pinch:{enabled:true},mode:"x"},pan:{enabled:true,mode:"x"},limits:{x:{min:"original",max:"original"}}}},scales:{y:axY(),x:axX({ticks:{maxTicksLimit:12,maxRotation:0}})}}});
   el("cAccum").ondblclick=()=>charts.cAccum.resetZoom&&charts.cAccum.resetZoom();
   const o=M.fromN(S.last),i=lb.findIndex(([m,d])=>m===o.m&&d===o.d),c=ac.find(x=>x[0]===cur),p=ac.find(x=>x[0]===cur-1),ok=c&&p&&i>=0&&p[1][i]&&p[1][0]!=null;
@@ -483,28 +520,55 @@ function yearCharts(ys,col){
 // ───────── 배달 취소·재조리 ─────────
 // 메모를 주문번호 단위로 나눈 뒤 낱말로 원인을 가른다
 const CODE=/(?=(?:배민1|배민원|배민|쿠팡이츠|쿠팡)\s*-?\s*[0-9A-Z]{4,})/;
+// [원인, 낱말, 묶음, 주의할 점] 위에서부터 먼저 맞는 것을 쓴다
+const WHY=[
+  ["이물",/이물|머리카락/,"shop","조리와 포장 때 머리카락·이물을 한 번 더 확인하세요."],
+  ["누락·부족",/누락|미포함|부족|적어/,"shop","포장 전에 주문서와 메뉴·옵션을 하나씩 맞춰 보세요."],
+  ["오배달",/오배|오픽업|잘못/,"ride","봉투에 주문번호를 크게 적고, 기사님께 건넬 때 번호를 맞춰 보세요."],
+  ["배달 지연·사고",/지연|픽업|기사|라이더|사고/,"ride","기사 배정을 보고 조리를 시작하면 식어서 취소되는 일을 줄일 수 있습니다."]];
 function issues(r){
   return r.note.split(CODE).map(t=>t.trim()).filter(t=>/배민|쿠팡/.test(t)).flatMap(t=>{
-    const k=/이물|머리카락|누락|미포함|부족|적어/.test(t)?"shop":/지연|오배달|오픽업|픽업|기사|라이더|사고/.test(t)?"ride":"etc",m=t.match(/(\d)\s*건/);
-    return Array(m&&+m[1]?+m[1]:1).fill({n:r.n,t,k,noPay:/(접수|보상)\s*[xX×]/.test(t)});
+    const y=WHY.find(x=>x[1].test(t)),m=t.match(/(\d)\s*건/);
+    return Array(m&&+m[1]?+m[1]:1).fill({n:r.n,t,y:y?y[0]:"기타",k:y?y[2]:"etc",tip:y?y[3]:"",noPay:/(접수|보상)\s*[xX×]/.test(t)});
   });
 }
+// 원인별로 세어 많은 순서로. 사유를 모르는 '기타'는 맨 뒤
+function tally(I){const g={};I.forEach(x=>{(g[x.y]=g[x.y]||{y:x.y,tip:x.tip,c:0}).c++});return Object.values(g).sort((a,b)=>(a.y==="기타")-(b.y==="기타")||b.c-a.c)}
+function csWeek(m){ // 고른 주와 그 앞 12주 평균을 비교
+  const mon=Math.min(m,monOf(S.last)),I=S.iss.filter(x=>x.n>=mon&&x.n<mon+7),avg=S.iss.filter(x=>x.n>=mon-84&&x.n<mon).length/12;
+  const four=tally(S.iss.filter(x=>x.n>=mon-21&&x.n<mon+7))[0];
+  return{mon,I,avg,by:tally(I),hot:I.length>=3&&I.length>=avg*1.5,rep:four&&four.tip&&four.c>=3?four:null};
+}
+function csText(X){
+  const t=monOf(M.todayN()),nm=X.mon===t?"이번 주":X.mon===t-7?"지난주":`${md(X.mon)}~${md(X.mon+6)}`,L=[];
+  L.push(X.I.length?`${nm} 취소·재조리 <b>${X.I.length}건</b>(앞 12주는 주 평균 ${X.avg.toFixed(1)}건): ${X.by.map(x=>`${x.y} ${x.c}건`).join(", ")}.`:`${nm} 취소·재조리 기록이 없습니다.`);
+  if(X.rep&&X.rep.c>(X.by.find(x=>x.y===X.rep.y)||{c:0}).c)L.push(`4주로 넓혀 보면 ${X.rep.y} <b>${X.rep.c}건</b>이 가장 잦습니다.`);
+  // 그 주에 2건 이상이던 원인부터(둘까지), 없으면 가장 잦은 원인 하나
+  const known=X.by.filter(x=>x.tip),two=known.filter(x=>x.c>1).slice(0,2);
+  L.push(...(two.length?two:[known[0]||X.rep]).filter(Boolean).map(x=>x.tip));
+  return L.join(" ");
+}
 function cs(){
-  const o=M.fromN(S.last),ms=[...Array(12)].map((_,i)=>{const k=o.y*12+o.m-12+i;return`${Math.floor(k/12)}-${String(k%12+1).padStart(2,"0")}`});
-  const I=S.rows.flatMap(r=>r.note&&iso(r.n)>=ms[0]?issues(r):[]);
-  el("csCard").style.display=I.length?"":"none";if(!I.length)return;
-  const K=[["ride","배달 지연·오배달",C.dl],["shop","매장 원인(이물·누락·부족)",C.up],["etc","기타·사유 없음",C.etc]];
-  const r3=I.filter(x=>x.n>S.last-90),s3=r3.filter(x=>x.k==="shop").length,np=r3.filter(x=>x.noPay).length;
+  el("csCard").style.display=S.iss.length?"":"none";if(!S.iss.length)return;
+  const X=csWeek(monOf(S.base)),wk=S.cs==="week",o=M.fromN(S.last);
+  el("csWarn").className="csw"+(X.hot?" hot":"");
+  el("csWarn").innerHTML=(X.hot?"<strong>주의</strong>":"")+csText(X);
+  // 칸: 주별 16주(고른 주까지) 또는 월별 12개월
+  const B=wk?[...Array(16)].map((_,i)=>{const a=X.mon-7*(15-i);return{a,b:a+7,l:md(a),t:`${md(a)}~${md(a+6)}`}})
+    :[...Array(12)].map((_,i)=>{const k=o.y*12+o.m-12+i,y=Math.floor(k/12),m=k%12+1;return{a:M.toN(y,m,1),b:m===12?M.toN(y+1,1,1):M.toN(y,m+1,1),l:m+"월",t:`${y}년 ${m}월`}});
+  const K=[["ride","배달 지연·오배달",C.dl],["shop","매장 원인(이물·누락·부족)",C.shop],["etc","기타·사유 없음",C.etc]],inB=(x,b)=>x.n>=b.a&&x.n<b.b;
+  const r3=S.iss.filter(x=>x.n>S.last-90),s3=r3.filter(x=>x.k==="shop").length,np=r3.filter(x=>x.noPay).length;
   el("csLine").innerHTML=`최근 3개월 <b>${r3.length}건</b>, 이 중 매장 원인 <b>${s3}건</b>${np?`, 손실보상 미접수 <b>${np}건</b>`:""}`;
-  draw("cCs",{type:"bar",data:{labels:ms.map(m=>+m.slice(5)+"월"),datasets:K.map(([k,l,c])=>({label:l,data:ms.map(m=>I.filter(x=>x.k===k&&iso(x.n).startsWith(m)).length),backgroundColor:c,stack:"c",maxBarThickness:24,borderColor:"#fff",borderWidth:{top:2}}))},
-    options:{interaction:near,plugins:{legend:{position:"bottom",labels:sq},tooltip:{...sq,callbacks:{title:t=>ms[t[0].dataIndex].replace("-","년 ")+"월",label:c=>` ${c.parsed.y}건  ${c.dataset.label}`}}},scales:{y:axY({stacked:true,ticks:{precision:0,maxTicksLimit:5}}),x:axX({stacked:true})}}});
-  el("csNotes").innerHTML=I.slice(-8).reverse().map(x=>`<li><b>${mdw(x.n)}</b> ${esc(x.t.replace(/\s+/g," "))}</li>`).join("");
+  draw("cCs",{type:"bar",data:{labels:B.map(b=>b.l),datasets:K.map(([k,l,c])=>({label:l,data:B.map(b=>S.iss.filter(x=>x.k===k&&inB(x,b)).length),backgroundColor:c,stack:"c",maxBarThickness:24,borderColor:"#fff",borderWidth:{top:2}}))},
+    options:{interaction:near,plugins:{legend:{position:"bottom",labels:sq},tooltip:{...sq,filter:c=>c.raw>0,callbacks:{title:t=>t.length?B[t[0].dataIndex].t:"",label:c=>` ${c.parsed.y}건  ${c.dataset.label}`,afterBody:t=>t.length?tally(S.iss.filter(x=>inB(x,B[t[0].dataIndex]))).map(x=>`${x.y} ${x.c}건`).join(", "):""}}},
+      scales:{y:axY({stacked:true,suggestedMax:3,ticks:{precision:0,maxTicksLimit:5}}),x:axX({stacked:true,ticks:{maxRotation:0}})}}});
+  el("csNotes").innerHTML=S.iss.slice(-8).reverse().map(x=>`<li><b>${mdw(x.n)}</b> ${esc(x.t.replace(/\s+/g," "))}</li>`).join("");
 }
 
 // ───────── 아래 안내 ─────────
 function foot(){
   const g=S.rows.filter(r=>r.n>S.last-90&&Math.abs(r.gap)>1000),b=S.bt,f=v=>(v*100).toFixed(1)+"%";
-  const L=["예상 = 최근 4주 수준 × 요일 × 기념일·공휴일 효과 × 날씨(비·영하·폭염). 홀과 배달을 따로 계산해 더합니다."];
+  const L=["예상 = 최근 4주 수준 × 요일 × 기념일·공휴일 효과 × 날씨(비·눈·추위·폭염). 홀과 배달을 따로 계산해 더합니다."];
   if(b)L.push(`최근 ${b.n}주를 같은 방식으로 다시 예상해 보니 주 합계가 평균 ${f(b.week)} 빗나갔습니다. 전주 매출을 그대로 쓰면 ${f(b.naive)}입니다. ± 범위는 10번 중 8번이 들어오는 폭입니다.`);
   if(S.wxOk&&!S.wxOk.past&&!S.wxOk.next)L.push("날씨를 불러오지 못해 날씨 보정 없이 계산했습니다.");
   else if(S.wxOk&&!S.wxOk.next)L.push("날씨 예보를 불러오지 못해 앞날은 날씨 보정 없이 계산했습니다.");
@@ -516,7 +580,7 @@ function foot(){
 }
 
 // ───────── 시작 ─────────
-function renderAll(){S.weeks=weeks();segs();renderWeek();nextTwo();flow();share();events();years();cs();foot()}
+function renderAll(){S.weeks=weeks();S.iss=S.rows.flatMap(r=>r.note?issues(r):[]);segs();renderWeek();nextTwo();flow();share();events();season();years();foot()}
 async function open(tabs){
   if(opened)return;opened=true;
   const body=el("alytBody");body.innerHTML='<div class="alytLoad">매출과 날씨를 불러오는 중…</div>';
