@@ -5,15 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Pasta Bro - 매출 보고</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#f5f0eb">
+<meta name="theme-color" content="#c1cbc2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --warm:#f5f0eb;--card:#fff;--text:#1a1a1a;--sub:#666;--muted:#999;
-  --border:#e0d8cf;--accent:#6b8e5a;--accent2:#a3b18a;--green:#2d6a4f;
-  --red:#c1121f;--blue:#1e4d8c;--blight:#f0ebe4;--cream:#faf7f2;
-  --hall:#e07856;--delivery:#1e4d8c;
-  --sans:'Pretendard',system-ui,-apple-system,sans-serif;
-  --serif:'Playfair Display',Georgia,serif;
+  /* 메뉴판 색감: 종이 #f1f1ef · 세이지 #c1cbc2 · 먹색 · 고추 빨강 #963130 */
+  --warm:#f1f1ef;--card:#fff;--text:#1a1a1a;--sub:#555554;--muted:#80827e;
+  --border:#dcdedb;--accent:#4c5a4e;--green:#196b24;
+  --red:#963130;--blue:#2c5fa8;--blight:#eaedea;
+  --sage:#c1cbc2;--sagel:#e3e8e3;--sagei:#4c5a4e;
+  --sans:'Noto Sans KR',system-ui,-apple-system,sans-serif;
+  --serif:'Cormorant Garamond',Georgia,serif;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:var(--sans);background:var(--warm);color:var(--text);-webkit-font-smoothing:antialiased}
@@ -22,7 +25,7 @@ body{font-family:var(--sans);background:var(--warm);color:var(--text);-webkit-fo
 /* ── HEADER (선결제장부와 동일) ── */
 .hdr{background:var(--card);padding:16px 18px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
 .ht{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px}
-.hb{font-family:var(--serif);font-size:20px;font-weight:400;letter-spacing:.02em;white-space:nowrap;flex-shrink:0}
+.hb{font-family:var(--serif);font-size:20px;font-weight:400;letter-spacing:.02em;white-space:nowrap;flex-shrink:0;color:var(--text);text-decoration:none}
 .hr{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .hn{font-size:11px;color:var(--sub);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:540px){.hn{display:none}}
@@ -30,9 +33,9 @@ body{font-family:var(--sans);background:var(--warm);color:var(--text);-webkit-fo
 .curM{font-size:13px;font-weight:600;color:var(--sub)}
 .htCenter{flex:1;text-align:center;font-family:var(--serif);font-size:15px;font-weight:600;color:var(--text)}
 
-.tabBar{display:flex;background:var(--card);border-bottom:1px solid var(--border);padding:0 16px}
-.tBtn{flex:1;max-width:200px;padding:12px 16px;font-size:13px;font-weight:500;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;font-family:var(--sans)}
-.tBtn.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.tabBar{display:flex;background:var(--sage);padding:0 16px}
+.tBtn{flex:1;max-width:200px;padding:12px 16px;font-size:13px;font-weight:500;color:var(--sagei);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;font-family:var(--sans)}
+.tBtn.on{color:var(--text);border-bottom-color:var(--text);font-weight:600}
 
 /* 연도 탭 (1단계) */
 .yrTabs{display:flex;gap:4px;padding:10px 16px 8px;background:var(--card);overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -67,87 +70,98 @@ tr.holiday td{color:var(--red)}
 
 .dbg{background:#fffbe5;border:1px solid #e8d97a;border-radius:8px;padding:10px 12px;margin:10px 16px;font-size:11px;font-family:monospace;color:#5a4f1a;white-space:pre-wrap;word-break:break-all;max-height:280px;overflow-y:auto}
 
-.alyt{padding:14px;padding-bottom:100px}
+/* ── 분석 리포트 ── */
+.alyt{padding:14px 14px 80px}
+.alyt h2{font-size:15px;font-weight:600}
+.alyt h3{font-size:14px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:0 12px}
+@media(min-width:820px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ch.mt{margin-top:18px}
+.cs{font-size:11.5px;color:var(--muted);line-height:1.5}
+.cs.r{text-align:right;margin-top:6px}
+.cs.pad{padding:20px 0}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:22px 2px 10px}
+.box{position:relative}
+.h150{height:150px}.h200{height:200px}.h220{height:220px}.h240{height:240px}.h260{height:260px}.h300{height:320px}
+.up{color:var(--red)}.down{color:var(--blue)}.neu{color:var(--sub)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
 
-.heroBar{background:linear-gradient(135deg,var(--cream),#fff);border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.heroBar .hbT{font-size:11px;color:var(--sub);letter-spacing:.04em}
-.heroBar .hbD{font-size:14px;font-weight:600;margin-top:4px;display:flex;align-items:center;gap:8px}
-.heroBar .hbDow{font-size:13px;color:var(--sub);font-weight:500}
-.heroBar .hbInput{border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:14px;font-family:var(--sans);background:#fff;cursor:pointer;color:var(--text);font-weight:500}
-.heroBar .hbInput:hover{border-color:var(--accent)}
-.heroBar .hbV{font-family:var(--serif);font-size:24px;font-weight:700;color:var(--green)}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cb{font-family:var(--sans);font-size:12px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 11px;cursor:pointer}
+.cb:hover{background:var(--sagel)}
+.cb:disabled{opacity:.35;cursor:default}
+.cd{font-size:12px;color:var(--sub);display:inline-flex;align-items:center;gap:6px}
+.cd input{font-family:var(--sans);font-size:13px;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;background:var(--card)}
+.cw{font-size:13px;font-weight:600;margin-left:4px}
 
-.topGrid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
-@media(min-width:680px){.topGrid{grid-template-columns:280px 1fr}}
+.seg{display:inline-flex;background:var(--blight);border-radius:9px;padding:3px}
+.sec .seg{background:var(--sagel)}
+.seg button{border:none;background:none;font-family:var(--sans);font-size:12px;color:var(--sub);padding:6px 12px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg.sm button{font-size:11.5px;padding:5px 9px}
+.seg button.on{background:var(--card);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 
-.payCard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
-.payCard h3{font-size:12px;font-weight:600;color:var(--sub);margin-bottom:6px}
-.payToday{font-family:var(--serif);font-size:20px;font-weight:700;color:var(--green);margin-bottom:8px}
-.payBox{position:relative;height:200px;margin-bottom:8px}
+.brief{background:var(--sagel);border-color:var(--sage)}
+.brief ul{list-style:none;display:grid;gap:8px}
+.brief li{font-size:14.5px;line-height:1.6;padding-left:14px;position:relative;word-break:keep-all}
+.brief li::before{content:"";position:absolute;left:0;top:.65em;width:5px;height:5px;border-radius:50%;background:var(--sagei)}
+.warn{margin-top:12px;font-size:12.5px;color:var(--red)}
 
-/* 세부 바 (홀/배달 각각) */
-.payDetail{margin-top:10px}
-.payDetail .pdRow{margin-bottom:10px}
-.payDetail .pdRow:last-child{margin-bottom:0}
-.payDetail .pdLabel{font-size:11px;font-weight:600;margin-bottom:4px;display:flex;justify-content:space-between;align-items:baseline}
-.payDetail .pdLabel .pdL{}
-.payDetail .pdLabel .pdAmt{font-size:10px;color:var(--sub);font-weight:500;font-family:var(--serif)}
-.payDetail .pdBar{height:18px;border-radius:4px;display:flex;overflow:hidden;background:var(--blight)}
-.payDetail .pdSeg{height:100%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;border-right:1px solid rgba(255,255,255,0.4)}
-.payDetail .pdSeg:last-child{border-right:none}
-.payDetail .pdLegend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:10px;color:var(--sub)}
-.payDetail .pdLegend .pdLI{display:inline-flex;align-items:center;gap:4px}
-.payDetail .pdLegend .pdSwatch{width:10px;height:10px;border-radius:2px;display:inline-block}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;margin-bottom:14px}
+.tile{background:var(--warm);border-radius:10px;padding:10px 12px;min-width:0}
+.tl{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv{font-size:19px;font-weight:700;margin:2px 0;letter-spacing:-.01em}
+.ts{font-size:11px;color:var(--muted)}
+.hero{margin-bottom:10px}
+.hero b{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.hero .pm{font-size:13px;color:var(--sub);margin-left:6px}
 
-.metricCard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
-.metricCard h3{font-size:12px;font-weight:600;color:var(--sub);margin-bottom:10px}
-.mList{display:flex;flex-direction:column;gap:0}
-.mItem{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--blight)}
-.mItem:last-child{border-bottom:none}
-.mItem .mL{font-size:12px;color:var(--text);font-weight:500}
-.mItem .mL.dim{color:var(--muted);font-weight:400}
-.mItem .mR{display:flex;align-items:center;gap:8px;font-size:12px}
-.mItem .mPct{font-weight:700;font-family:var(--serif);font-size:14px}
-.mItem .mPct.up{color:var(--red)}
-.mItem .mPct.down{color:var(--blue)}
-.mItem .mPct.neu{color:var(--muted)}
-.mItem .mAmt{color:var(--sub);font-size:11px;font-family:var(--serif)}
-.mItem .mNd{color:var(--muted);font-size:11px;font-style:italic}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px}
+table.wt{min-width:640px;font-variant-numeric:tabular-nums}
+.wt th,.wt td,.wt tr:last-child td{border:none;border-bottom:1px solid var(--blight);background:none;padding:7px 6px;text-align:right;font-weight:400;font-size:12px;vertical-align:top}
+.wt thead th{color:var(--sub);font-weight:500}
+.wt thead th.red{color:var(--red)}
+.wt tbody th{text-align:left;color:var(--sub);position:sticky;left:0;background:var(--card)}
+.wt td:first-child,.wt td:nth-child(2){text-align:right;font-weight:400}
+.wt tr.st td,.wt tr.st td:nth-child(2){font-weight:700}
+.wt tr.dim td{color:var(--muted)}
+.wt tr .sumc,.wt tr:last-child td.sumc{background:var(--warm);font-weight:600}
+.wt .wx{font-size:10.5px;color:var(--muted)}
+.wt .evt{font-size:10px;font-weight:500;color:var(--red);white-space:normal;word-break:keep-all;line-height:1.3}
 
-.chartCard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-.chartCard h3{font-size:13px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-.chartCard h3 .cumul{font-size:11px;font-weight:500;color:var(--sub);background:var(--blight);padding:3px 8px;border-radius:999px;font-family:var(--serif)}
-.chartCard h3 .cumul.up{color:var(--red);background:#fdf0f0}
-.chartCard h3 .cumul.down{color:var(--blue);background:#eef2f8}
-.chartCard .ch3sub{font-size:11px;color:var(--muted);margin-bottom:8px}
-.chartBox{position:relative;height:240px}
-.chartBox.tall{height:280px}
+.hb0{font-size:12px;color:var(--sub);margin:12px 0 8px}
+.hbar{display:grid;grid-template-columns:74px minmax(0,1fr) 46px 60px;gap:8px;align-items:center;font-size:12px;margin-bottom:7px;font-variant-numeric:tabular-nums}
+.hbar div{height:10px}
+.hbar i{display:block;height:10px;background:var(--green);border-radius:0 4px 4px 0;min-width:2px}
+.hbar b{text-align:right;font-weight:600}
+.hbar em{text-align:right;font-style:normal;color:var(--muted)}
 
-/* 비교 차트 + 옆에 누적 스택바 */
-.compareGrid{display:grid;grid-template-columns:2fr 1fr;gap:12px}
-@media(max-width:680px){.compareGrid{grid-template-columns:1fr}}
-.compareGrid .cgLine{position:relative;height:240px}
-.compareGrid .cgStack{position:relative;height:240px}
+.ev{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--blight)}
+.ev:last-child{border-bottom:none}
+.evd{font-size:12px;font-weight:600;color:var(--sagei);background:var(--sagel);border-radius:7px;text-align:center;padding:4px 0}
+.evn b{display:block;font-size:13.5px;font-weight:600}
+.evn span,.evx span{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.evx{text-align:right;font-size:13.5px;font-weight:700}
 
-.yearChks{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.yearChk{font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:5px 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);user-select:none}
-.yearChk input{cursor:pointer;margin:0}
-.yearChk:hover{background:var(--blight)}
+.yc{display:flex;gap:6px;flex-wrap:wrap}
+.yc label{font-size:12px;display:inline-flex;align-items:center;cursor:pointer;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:5px 9px}
+.yc input{margin:0 6px 0 0;accent-color:var(--sagei)}
+.cline{font-size:13.5px;margin-bottom:10px}
+.card details{margin-top:10px}
+details summary{font-size:12px;color:var(--sub);cursor:pointer}
+.notes{list-style:none;font-size:12px;color:var(--sub);line-height:1.6;margin-top:8px}
+.notes li{padding:5px 0;border-bottom:1px solid var(--blight)}
+.foot{font-size:11.5px;color:var(--muted);line-height:1.7;padding:6px 2px}
+.foot p{margin-top:4px;word-break:keep-all}
+.foot a{color:inherit}
+.chk{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;color:var(--sub)}
 
-.zoomHint{font-size:10px;color:var(--muted);margin-top:6px;text-align:right}
-
-.alytLoad,.alytErr{text-align:center;padding:40px 20px;font-size:13px;color:var(--muted)}
+.alytLoad,.alytErr{text-align:center;padding:48px 20px;font-size:13px;color:var(--muted);line-height:2.4}
 .alytErr{color:var(--red)}
 .loading{text-align:center;padding:60px 20px;color:var(--muted);font-size:13px}
 .err{text-align:center;padding:40px 20px;color:var(--red);font-size:13px}
 
-@media(max-width:680px){
-  .heroBar .hbV{font-size:20px}
-  .metricCard{padding:12px 14px}
-  .mItem .mL{font-size:11px}
-  .mItem .mR{font-size:11px}
-  .mItem .mPct{font-size:13px}
-}
 </style>
 </head>
 <body>
@@ -155,10 +169,10 @@ tr.holiday td{color:var(--red)}
 <div class="wrap">
 <div class="hdr">
   <div class="ht">
-    <div class="hb">pasta bro</div>
+    <a class="hb" href="index.html" title="처음 화면으로">pasta bro</a>
     <div class="hr">
       <span class="hn" id="uN"></span>
-      <button class="ho" onclick="location.href='index.html'" title="선결제 장부">📒</button>
+      <button class="ho" onclick="location.href='index.html#ledger'" title="선결제 장부">📒 선결제 장부</button>
       <button class="ho" id="loBtn">로그아웃</button>
     </div>
   </div>
@@ -194,6 +208,7 @@ tr.holiday td{color:var(--red)}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+<script src="model.js?v=261212"></script>
 <script>
 const SHEET_ID="13w8Z3XFM3EqGpx-YGuW4YIx5H9Qk4Z64Gu1jvT-siYw";
 const API_KEY="AIzaSyAobLBmEc8I8zGJdpjOVQxX3_347TZNJJo";
@@ -315,30 +330,6 @@ function getRowTotal(r,ci){
   return 0;
 }
 
-// 홀/배달 합계 (카테고리 기반)
-function calcHallSum(r,catRanges,headers){
-  const{holIdx,delIdx}=catRanges;
-  if(holIdx<0)return 0;
-  const start=holIdx;
-  const end=delIdx>0?delIdx-1:r.length-1;
-  let sum=0;
-  for(let i=start;i<=end;i++){
-    if(headers&&TOTAL_COLS.has(txt(headers[i])))continue;
-    sum+=num(r[i]);
-  }
-  return sum;
-}
-function calcDeliverySum(r,catRanges,headers){
-  const{delIdx}=catRanges;
-  if(delIdx<0)return 0;
-  let sum=0;
-  for(let i=delIdx;i<r.length;i++){
-    if(headers&&TOTAL_COLS.has(txt(headers[i])))continue;
-    sum+=num(r[i]);
-  }
-  return sum;
-}
-
 firebase.initializeApp({apiKey:"AIzaSyArHG7EbxhV5cIIixOcY9y162svZXx7ffA",authDomain:"pastabro-4e5b0.firebaseapp.com",projectId:"pastabro-4e5b0",storageBucket:"pastabro-4e5b0.firebasestorage.app",messagingSenderId:"614383037631",appId:"1:614383037631:web:7ec4593968f5832cb3aa0a"});
 const au=firebase.auth();
 au.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
@@ -355,7 +346,7 @@ au.onAuthStateChanged(u=>{
 
 $("loBtn").addEventListener("click",()=>au.signOut().then(()=>location.href="index.html"));
 
-let allSheets=[],currentSheet=null,sheetCache={},alytLoaded=false;
+let allSheets=[],currentSheet=null,sheetCache={},tableTitle="매출 보고";
 let sheetsByYear={},currentYear=null;
 
 async function init(){
@@ -384,6 +375,7 @@ async function init(){
   currentYear=ym[1];
   renderMonthChips();
   loadSheet(latest);
+  if($("pAlyt").classList.contains("show"))PBReport.open(allSheets); // 로그인 확인 전에 리포트 탭을 눌러 둔 경우
 }
 
 function renderYearTabs(){
@@ -462,7 +454,8 @@ async function loadSheet(name){
     renderMonthChips();
   }
   document.querySelectorAll(".mchip").forEach(c=>c.classList.toggle("on",c.dataset.sheet===name));
-  $("curMonth").textContent=sm?`매출 보고 · ${sm[1]}년 ${parseInt(sm[2])}월`:"매출 보고";
+  tableTitle=sm?`매출 보고 · ${sm[1]}년 ${parseInt(sm[2])}월`:"매출 보고";
+  if($("pReport").classList.contains("show"))$("curMonth").textContent=tableTitle;
   $("content").className="loading";$("content").innerHTML="데이터를 불러오는 중...";
   $("sumArea").style.display="none";
   $("dbgArea").style.display="none";
@@ -519,15 +512,15 @@ function getColIdx(headers){
 }
 
 function renderSummary(parsed){
-  const{headers,catRanges,dataRows}=parsed;
-  const ci=getColIdx(headers);
+  const{headers,dataRows}=parsed;
+  const ci=getColIdx(headers),mc=PBModel.mapCols(headers);
   const sa=$("sumArea");
   let totalSales=0,cardSales=0,cashSales=0,deliverySales=0;
   dataRows.forEach(r=>{
     totalSales+=getRowTotal(r,ci);
     cardSales+=num(r[ci.card]);
     cashSales+=num(r[ci.cash]);
-    deliverySales+=calcDeliverySum(r,catRanges,headers);
+    deliverySales+=PBModel.makeRow(0,r,mc,0).dl; // 배민+쿠팡이츠+요기요+땡겨요 (바로고 잔액 제외)
   });
   sa.style.display="grid";
   sa.innerHTML=`
@@ -589,735 +582,15 @@ document.querySelectorAll(".tBtn").forEach(b=>b.addEventListener("click",()=>{
   const t=b.dataset.tab;
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("show"));
   $(t==="report"?"pReport":"pAlyt").classList.add("show");
-  if(t==="alyt"&&!alytLoaded)loadAnalytics();
+  // 연도·월 선택은 매출표 전용. 리포트는 기준일로 본다.
+  $("yrTabs").style.display=$("mNav").style.display=t==="report"?"":"none";
+  $("curMonth").textContent=t==="report"?tableTitle:"분석 리포트";
+  if(t==="alyt"&&allSheets.length)PBReport.open(allSheets);
 }));
+// sales.html#report 로 열면 분석 리포트가 바로 뜬다 (즐겨찾기·홈화면용)
+if(location.hash==="#report")document.querySelector('[data-tab="alyt"]').click();
 
-// ─────── Analytics ───────
-let allMonthData={};
-let chartInstances={};
-let analyticsAllRows=[];
-
-async function loadAnalytics(){
-  $("alytBody").innerHTML='<div class="alytLoad">분석 데이터를 불러오는 중... (시트 '+allSheets.length+'개)</div>';
-
-  // batchGet을 5개씩 나눠서 호출 (URL 길이 제한 회피)
-  const CHUNK=5;
-  const allValueRanges=[];
-  const failedSheets=[];
-
-  for(let i=0;i<allSheets.length;i+=CHUNK){
-    const chunk=allSheets.slice(i,i+CHUNK);
-    const ranges=chunk.map(n=>`ranges=${encodeURIComponent(n)}`).join("&");
-    const url=`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values:batchGet?${ranges}&key=${API_KEY}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`;
-    const res=await fetch(url);
-    if(!res.ok){
-      console.error("[Sales] batchGet failed for chunk:",chunk,"status:",res.status);
-      chunk.forEach(s=>failedSheets.push(s));
-      // 실패한 chunk만큼 빈 응답 push (인덱스 맞추기)
-      chunk.forEach(()=>allValueRanges.push({values:[]}));
-      continue;
-    }
-    const data=await res.json();
-    if(data.valueRanges){
-      data.valueRanges.forEach(vr=>allValueRanges.push(vr));
-    }else{
-      chunk.forEach(()=>allValueRanges.push({values:[]}));
-    }
-  }
-
-  console.log("[Sales] Total sheets:",allSheets.length,"Loaded:",allValueRanges.length);
-  console.log("[Sales] Sheet titles:",allSheets);
-  if(failedSheets.length)console.warn("[Sales] Failed sheets:",failedSheets);
-
-  // 빈 시트는 개별로 한번 더 시도
-  for(let i=0;i<allValueRanges.length;i++){
-    const vr=allValueRanges[i];
-    const name=allSheets[i];
-    const rowCount=(vr&&vr.values)?vr.values.length:0;
-    if(rowCount<3){
-      console.warn(`[Sales] Sheet "${name}" empty in batch (rows=${rowCount}). Retrying individually...`);
-      const url=`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(name)}?key=${API_KEY}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`;
-      const r2=await fetch(url);
-      if(r2.ok){
-        const d2=await r2.json();
-        const rc=(d2.values||[]).length;
-        console.log(`[Sales] Retry "${name}": ${rc} rows`);
-        if(rc>=3)allValueRanges[i]={values:d2.values};
-      }else{
-        console.error(`[Sales] Retry "${name}" failed: ${r2.status}`);
-      }
-    }
-  }
-
-  // 최종 처리
-  let totalParsedRows=0;
-  allValueRanges.forEach((vr,idx)=>{
-    const name=allSheets[idx];
-    const rows=vr.values||[];
-    if(rows.length<2){
-      console.warn(`[Sales] Skipping "${name}" - too few rows (${rows.length})`);
-      return;
-    }
-    const parsed=parseSheet(rows);
-    const ci=getColIdx(parsed.headers);
-    const parsedRows=parsed.dataRows.map(r=>{
-      let dt=null;
-      const v=r[0];
-      if(typeof v==="number"){dt=new Date((v-25569)*86400000)}
-      else if(typeof v==="string"){
-        const t=v.trim();
-        if(t.includes("-")){
-          const parts=t.split("-");
-          if(parts.length>=3)dt=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2]));
-        }else if(t.includes("/")){
-          const ym=name.match(/(\d{4})-(\d{2})/);
-          if(ym){
-            const parts=t.split("/");
-            if(parts.length>=2)dt=new Date(parseInt(ym[1]),parseInt(parts[0])-1,parseInt(parts[1]));
-          }
-        }
-      }
-      if(dt&&!isNaN(dt))dt.setHours(0,0,0,0);
-      const total=getRowTotal(r,ci);
-      const hall=calcHallSum(r,parsed.catRanges,parsed.headers);
-      const delivery=calcDeliverySum(r,parsed.catRanges,parsed.headers);
-      return{date:dt,dow:r[1]||"",total,hall,delivery,raw:r};
-    }).filter(r=>r.date&&!isNaN(r.date));
-    console.log(`[Sales] "${name}": ${parsedRows.length} rows parsed (catRanges: ${JSON.stringify(parsed.catRanges)})`);
-    totalParsedRows+=parsedRows.length;
-    allMonthData[name]={headers:parsed.headers,catRanges:parsed.catRanges,parsedRows,colIdx:ci};
-  });
-
-  console.log(`[Sales] Total parsed rows across all sheets: ${totalParsedRows}`);
-
-  analyticsAllRows=Object.values(allMonthData).flatMap(m=>m.parsedRows).filter(r=>r.total>0);
-  console.log(`[Sales] Rows with total>0: ${analyticsAllRows.length}`);
-  alytLoaded=true;
-  renderAnalytics();
-}
-
-function addDays(d,n){const x=new Date(d);x.setDate(d.getDate()+n);return x}
-function findRow(rows,d){const t=d.getTime();return rows.find(r=>r.date.getTime()===t)}
-function pctClass(p){return p>0?'up':p<0?'down':'neu'}
-function pctText(p){if(p===null||!isFinite(p))return'-';return(p>=0?'△ ':'▽ ')+Math.abs(p).toFixed(1)+'%'}
-function isoStr(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
-function shortDate(d){return `${d.getMonth()+1}/${d.getDate()} (${DOWK[d.getDay()]})`}
-
-function getISOWeek(d){
-  const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
-  const dn=t.getUTCDay()||7;
-  t.setUTCDate(t.getUTCDate()+4-dn);
-  const ys=new Date(Date.UTC(t.getUTCFullYear(),0,1));
-  return{year:t.getUTCFullYear(),week:Math.ceil(((t-ys)/86400000+1)/7)}
-}
-function getMondayOfWeek(year,week){
-  const jan4=new Date(Date.UTC(year,0,4));
-  const jan4Dow=jan4.getUTCDay()||7;
-  const monday=new Date(jan4);monday.setUTCDate(jan4.getUTCDate()-(jan4Dow-1)+(week-1)*7);
-  return new Date(monday.getUTCFullYear(),monday.getUTCMonth(),monday.getUTCDate());
-}
-
-const starPlugin={
-  id:'starMarker',
-  afterDatasetsDraw(chart,args,opts){
-    if(!opts||opts.point===undefined||opts.point<0)return;
-    const{ctx}=chart;
-    const meta=chart.getDatasetMeta(opts.datasetIdx??0);
-    const pt=meta.data[opts.point];
-    if(!pt)return;
-    ctx.save();
-    drawStar(ctx,pt.x,pt.y,opts.size||10,'#c1121f');
-    ctx.restore();
-  }
-};
-function drawStar(ctx,x,y,size,color){
-  ctx.fillStyle=color;ctx.strokeStyle='#fff';ctx.lineWidth=2;
-  ctx.beginPath();
-  for(let i=0;i<5;i++){
-    const a=Math.PI/2+i*Math.PI*2/5;
-    const ix=x+Math.cos(a)*size,iy=y-Math.sin(a)*size;
-    if(i===0)ctx.moveTo(ix,iy);else ctx.lineTo(ix,iy);
-    const a2=a+Math.PI/5;
-    ctx.lineTo(x+Math.cos(a2)*size*0.4,y-Math.sin(a2)*size*0.4);
-  }
-  ctx.closePath();ctx.fill();ctx.stroke();
-}
-Chart.register(starPlugin);
-
-function tooltipLabelWithDate(c){
-  const ds=c.chart.data.datasets[c.datasetIndex];
-  const dStr=ds.dates&&ds.dates[c.dataIndex]?` · ${ds.dates[c.dataIndex]}`:"";
-  const v=c.parsed.y;
-  return `${ds.label}${dStr}: ${v?fmt(v):'-'}`;
-}
-
-function renderAnalytics(baseDay){
-  const allRows=analyticsAllRows;
-  if(!baseDay){
-    let latest=null;
-    Object.entries(allMonthData).forEach(([sheet,m])=>{
-      m.parsedRows.forEach(r=>{
-        if(r.total>0&&(!latest||r.date>latest.date))latest={...r,sheet,colIdx:m.colIdx,headers:m.headers,catRanges:m.catRanges};
-      });
-    });
-    baseDay=latest;
-  }
-  if(!baseDay){$("alytBody").innerHTML='<div class="alytErr">매출 데이터가 없습니다</div>';return}
-
-  const D=baseDay.date,DT=D.getTime();
-  const dowK=DOWK[D.getDay()];
-  const todayVal=baseDay.total;
-
-  const lwk=findRow(allRows,addDays(D,-7));
-  const lmo=findRow(allRows,addDays(D,-28));
-  const sameDowAll=allRows.filter(r=>r.date.getDay()===D.getDay()&&r.date.getTime()!==DT);
-  const dowAvg=sameDowAll.length?sameDowAll.reduce((s,r)=>s+r.total,0)/sameDowAll.length:0;
-  const ly=findRow(allRows,addDays(D,-364));
-  const{week:wkNum}=getISOWeek(D);
-
-  function findYearDay(yr){
-    const m=getMondayOfWeek(yr,wkNum);
-    const offset=D.getDay()===0?6:D.getDay()-1;
-    return findRow(allRows,addDays(m,offset));
-  }
-  const y2024=findYearDay(2024),y2023=findYearDay(2023),y2022=findYearDay(2022),y2021=findYearDay(2021);
-
-  function calc(target){
-    if(!target||!target.total)return null;
-    return{pct:((todayVal-target.total)/target.total)*100,amt:target.total};
-  }
-  const m_lwk=calc(lwk),m_lmo=calc(lmo);
-  const m_dowAvg=dowAvg?{pct:((todayVal-dowAvg)/dowAvg)*100,amt:dowAvg}:null;
-  const m_ly=calc(ly),m_y24=calc(y2024),m_y23=calc(y2023),m_y22=calc(y2022),m_y21=calc(y2021);
-
-  function metricRow(label,m,dim){
-    if(!m)return`<div class="mItem"><div class="mL ${dim?'dim':''}">${label}</div><div class="mR"><span class="mNd">데이터 없음</span></div></div>`;
-    return`<div class="mItem"><div class="mL ${dim?'dim':''}">${label}</div><div class="mR"><span class="mPct ${pctClass(m.pct)}">${pctText(m.pct)}</span><span class="mAmt">(${fmtK(m.amt)})</span></div></div>`;
-  }
-
-  const minDate=allRows.length?isoStr(allRows.reduce((a,r)=>r.date<a?r.date:a,allRows[0].date)):"";
-  const maxDate=allRows.length?isoStr(allRows.reduce((a,r)=>r.date>a?r.date:a,allRows[0].date)):"";
-
-  $("alytBody").innerHTML=`
-    <div class="heroBar">
-      <div>
-        <div class="hbT">기준일</div>
-        <div class="hbD">
-          <input type="date" id="baseDate" class="hbInput" value="${isoStr(D)}" min="${minDate}" max="${maxDate}">
-          <span class="hbDow">(${dowK})</span>
-        </div>
-      </div>
-      <div class="hbV">${fmt(todayVal)}</div>
-    </div>
-
-    <div class="topGrid">
-      <div class="payCard">
-        <h3>오늘 결제수단 비율</h3>
-        <div class="payToday">${fmtK(todayVal)}</div>
-        <div class="payBox"><canvas id="cPay"></canvas></div>
-        <div class="payDetail" id="payDetail"></div>
-      </div>
-      <div class="metricCard">
-        <h3>비교 메트릭</h3>
-        <div class="mList">
-          ${metricRow("지난주 동일요일 대비",m_lwk)}
-          ${metricRow("저번달 동일요일 대비",m_lmo)}
-          ${metricRow(dowK+"요일 평균 대비",m_dowAvg)}
-          ${metricRow("작년 동일요일 대비",m_ly,true)}
-          ${metricRow("2024년 동일요일",m_y24,true)}
-          ${metricRow("2023년 동일요일",m_y23,true)}
-          ${metricRow("2022년 동일요일",m_y22,true)}
-          ${metricRow("2021년 동일요일",m_y21,true)}
-        </div>
-      </div>
-    </div>
-
-    <div class="chartCard">
-      <h3>저번주 비교<span id="lwkCum" class="cumul">누적 -</span></h3>
-      <div class="ch3sub">월~기준일까지의 누적 비교, ⭐ = 기준일</div>
-      <div class="compareGrid">
-        <div class="cgLine"><canvas id="cLastWeek"></canvas></div>
-        <div class="cgStack"><canvas id="cLastWeekStack"></canvas></div>
-      </div>
-    </div>
-
-    <div class="chartCard">
-      <h3>저번달 비교<span id="lmCum" class="cumul">누적 -</span></h3>
-      <div class="ch3sub">이번주 vs 4주 전 (저번달 동일 주차)</div>
-      <div class="compareGrid">
-        <div class="cgLine"><canvas id="cLastMonth"></canvas></div>
-        <div class="cgStack"><canvas id="cLastMonthStack"></canvas></div>
-      </div>
-    </div>
-
-    <div class="chartCard">
-      <h3>작년 동일주 비교<span id="lyWkPct" class="cumul">누적 -</span></h3>
-      <div class="ch3sub">올해 이번주 vs 작년 같은 주차 (364일 전)</div>
-      <div class="compareGrid">
-        <div class="cgLine"><canvas id="cLastYearWeek"></canvas></div>
-        <div class="cgStack"><canvas id="cLastYearWeekStack"></canvas></div>
-      </div>
-    </div>
-
-    <div class="chartCard">
-      <h3>누적 비교<span id="acCum" class="cumul">누적 -</span></h3>
-      <div class="ch3sub">1월 1일 ~ 12월 31일 일별 누적. 마우스 휠 또는 핀치로 확대, 드래그로 이동. 더블클릭하면 초기화</div>
-      <div class="yearChks" id="yearChks"></div>
-      <div class="chartBox tall"><canvas id="cAccum"></canvas></div>
-      <div class="zoomHint">💡 휠/핀치로 줌 · 드래그로 이동 · 더블클릭으로 초기화</div>
-    </div>
-
-    <div class="chartCard">
-      <h3>연도별 주차별 매출</h3>
-      <div class="ch3sub">매년 1주~52주의 주간 합계 (현재 연도 진하게)</div>
-      <div class="chartBox tall"><canvas id="cYearWeek"></canvas></div>
-    </div>
-  `;
-
-  $("baseDate").addEventListener("change",e=>{
-    const v=e.target.value;
-    if(!v)return;
-    const parts=v.split("-");
-    const nd=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2]));
-    nd.setHours(0,0,0,0);
-    const target=findRow(allRows,nd);
-    if(!target){
-      alert(`${v} 매출 데이터가 없습니다`);
-      e.target.value=isoStr(D);
-      return;
-    }
-    let sheet,colIdx,headers,catRanges;
-    for(const[k,m] of Object.entries(allMonthData)){
-      if(m.parsedRows.some(r=>r.date.getTime()===nd.getTime())){
-        sheet=k;colIdx=m.colIdx;headers=m.headers;catRanges=m.catRanges;break;
-      }
-    }
-    renderAnalytics({...target,sheet,colIdx,headers,catRanges});
-  });
-
-  drawPayChart(baseDay);
-  drawCompareCharts(allRows,baseDay,-7,"이번주","지난주","#e07856","lwkCum","cLastWeek","cLastWeekStack","lw","lws");
-  drawCompareCharts(allRows,baseDay,-28,"이번주","저번달 같은주","#9e6850","lmCum","cLastMonth","cLastMonthStack","lm","lms");
-  const yr=baseDay.date.getFullYear();
-  drawCompareCharts(allRows,baseDay,-364,yr+"년 이번주",(yr-1)+"년 같은주","#9e8865","lyWkPct","cLastYearWeek","cLastYearWeekStack","lyw","lyws");
-  drawAccumChart(allRows,baseDay);
-  drawYearWeekChart(allRows,baseDay);
-}
-
-function destroyChart(name){
-  if(chartInstances[name]){chartInstances[name].destroy();delete chartInstances[name]}
-}
-
-// 결제수단: 도넛(홀 vs 배달) + 세부 바 2개
-function drawPayChart(latest){
-  const r=latest.raw;
-  const headers=latest.headers||[];
-  const catRanges=latest.catRanges||{holIdx:-1,delIdx:-1};
-
-  // 홀/배달 합계
-  const hallSum=calcHallSum(r,catRanges,headers);
-  const delSum=calcDeliverySum(r,catRanges,headers);
-  const total=hallSum+delSum;
-
-  // 도넛
-  destroyChart("pay");
-  const ctx=document.getElementById("cPay");
-  if(!ctx)return;
-  if(total>0){
-    chartInstances.pay=new Chart(ctx,{
-      type:"doughnut",
-      data:{
-        labels:["홀","배달"],
-        datasets:[{data:[hallSum,delSum],backgroundColor:["#e07856","#1e4d8c"],borderWidth:2,borderColor:"#fff"}]
-      },
-      options:{
-        responsive:true,maintainAspectRatio:false,
-        plugins:{
-          legend:{
-            position:"bottom",
-            labels:{
-              font:{family:"Pretendard,sans-serif",size:11},boxWidth:10,padding:8,
-              generateLabels:(chart)=>{
-                const sum=chart.data.datasets[0].data.reduce((s,v)=>s+v,0);
-                return chart.data.labels.map((label,i)=>{
-                  const val=chart.data.datasets[0].data[i];
-                  const pct=sum?(val/sum*100).toFixed(1):"0.0";
-                  return{
-                    text:`${label} ${pct}%`,
-                    fillStyle:chart.data.datasets[0].backgroundColor[i],
-                    strokeStyle:chart.data.datasets[0].backgroundColor[i],
-                    lineWidth:0,index:i
-                  };
-                });
-              }
-            }
-          },
-          tooltip:{callbacks:{label:c=>{
-            const sum=c.dataset.data.reduce((s,v)=>s+v,0);
-            const pct=sum?(c.parsed/sum*100).toFixed(1):0;
-            return `${c.label}: ₩${c.parsed.toLocaleString()} (${pct}%)`;
-          }}}
-        },
-        cutout:"55%"
-      }
-    });
-  }
-
-  // 세부 바
-  function buildItems(startIdx,endIdx,colors){
-    const items=[];
-    let ci=0;
-    for(let i=startIdx;i<=endIdx&&i<headers.length;i++){
-      const h=txt(headers[i]);
-      if(!h||TOTAL_COLS.has(h)||CATEGORY_LABELS.has(h))continue;
-      const v=num(r[i]);
-      if(v<=0)continue;
-      items.push({label:h,val:v,color:colors[ci%colors.length]});
-      ci++;
-    }
-    return items;
-  }
-  const hallColors=["#e07856","#c4655a","#9e6850","#d77a5e","#a85540","#7a4530"];
-  const delColors=["#1e4d8c","#3a6ba8","#5fa8d3","#5a8aa6","#365e94","#7baacc"];
-
-  let hallItems=[],delItems=[];
-  if(catRanges.holIdx>=0){
-    const hEnd=catRanges.delIdx>0?catRanges.delIdx-1:headers.length-1;
-    hallItems=buildItems(catRanges.holIdx,hEnd,hallColors);
-  }
-  if(catRanges.delIdx>=0){
-    delItems=buildItems(catRanges.delIdx,headers.length-1,delColors);
-  }
-
-  function renderBar(items,labelText,totalVal){
-    if(!items.length)return "";
-    const sum=items.reduce((s,x)=>s+x.val,0);
-    if(sum<=0)return "";
-    const segs=items.map(it=>{
-      const pct=sum?(it.val/sum*100):0;
-      const txt=pct>=8?`${it.label} ${pct.toFixed(0)}%`:'';
-      return `<div class="pdSeg" style="background:${it.color};width:${pct}%" title="${it.label}: ₩${it.val.toLocaleString()} (${pct.toFixed(1)}%)">${txt}</div>`;
-    }).join("");
-    const legend=items.map(it=>{
-      const pct=sum?(it.val/sum*100).toFixed(1):0;
-      return `<span class="pdLI"><span class="pdSwatch" style="background:${it.color}"></span>${it.label} ${pct}%</span>`;
-    }).join("");
-    return `<div class="pdRow">
-      <div class="pdLabel"><span class="pdL">${labelText}</span><span class="pdAmt">${fmtK(sum)}</span></div>
-      <div class="pdBar">${segs}</div>
-      <div class="pdLegend">${legend}</div>
-    </div>`;
-  }
-
-  $("payDetail").innerHTML=
-    renderBar(hallItems,"홀 매출 세부",hallSum)+
-    renderBar(delItems,"배달 매출 세부",delSum);
-}
-
-// 비교 차트: 라인(2/3) + 누적 스택바(1/3)
-function drawCompareCharts(allRows,latest,daysOffset,thisLabel,otherLabel,otherColor,cumElId,lineCanvasId,stackCanvasId,lineKey,stackKey){
-  const D=latest.date;
-  const dow=D.getDay();
-  const monThis=addDays(D,dow===0?-6:-(dow-1));
-  const monOther=addDays(monThis,daysOffset);
-  const dayOffset=dow===0?6:dow-1;
-
-  const labels=[],thisVals=[],otherVals=[],thisDates=[],otherDates=[];
-  let starIdx=-1;
-  let sumThisHall=0,sumThisDel=0,sumOtherHall=0,sumOtherDel=0;
-  let sumThisTotal=0,sumOtherTotal=0;
-
-  for(let i=0;i<7;i++){
-    const dThis=addDays(monThis,i),dOther=addDays(monOther,i);
-    labels.push(`${dThis.getMonth()+1}/${dThis.getDate()}\n(${DOWK[dThis.getDay()]})`);
-    thisDates.push(shortDate(dThis));
-    otherDates.push(shortDate(dOther));
-    const rT=findRow(allRows,dThis),rO=findRow(allRows,dOther);
-    thisVals.push(rT&&rT.total>0?rT.total:null);
-    otherVals.push(rO&&rO.total>0?rO.total:null);
-    if(dThis.getTime()===D.getTime())starIdx=i;
-    if(i<=dayOffset){
-      if(rT){sumThisHall+=rT.hall;sumThisDel+=rT.delivery;sumThisTotal+=rT.total}
-      if(rO){sumOtherHall+=rO.hall;sumOtherDel+=rO.delivery;sumOtherTotal+=rO.total}
-    }
-  }
-  const cumPct=sumOtherTotal?((sumThisTotal-sumOtherTotal)/sumOtherTotal)*100:null;
-  const el=$(cumElId);
-  const dowKr=DOWK[D.getDay()];
-  if(el){
-    if(cumPct!==null){el.textContent=`${dowKr}요일까지 누적 ${pctText(cumPct)}`;el.className=`cumul ${pctClass(cumPct)}`}
-    else el.textContent=`${dowKr}요일까지 누적 -`;
-  }
-
-  // 라인 차트
-  destroyChart(lineKey);
-  chartInstances[lineKey]=new Chart(document.getElementById(lineCanvasId),{
-    type:"line",
-    data:{labels,datasets:[
-      {label:thisLabel,data:thisVals,dates:thisDates,borderColor:"#2d6a4f",backgroundColor:"rgba(45,106,79,0.08)",borderWidth:2.5,tension:0.3,pointRadius:3,spanGaps:true},
-      {label:otherLabel,data:otherVals,dates:otherDates,borderColor:otherColor,backgroundColor:otherColor+"15",borderWidth:2,tension:0.3,pointRadius:3,spanGaps:true,borderDash:[4,4]}
-    ]},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      plugins:{
-        legend:{position:"top",labels:{font:{family:"Pretendard,sans-serif",size:11},boxWidth:14,padding:8}},
-        tooltip:{callbacks:{label:tooltipLabelWithDate}},
-        starMarker:{point:starIdx,datasetIdx:0,size:9}
-      },
-      scales:{
-        y:{beginAtZero:true,ticks:{font:{family:"Pretendard,sans-serif",size:10},callback:v=>fmtK(v)}},
-        x:{ticks:{font:{family:"Pretendard,sans-serif",size:10}}}
-      }
-    }
-  });
-
-  // 누적 스택바: 옆에 [other, this] 두 막대, 각각 홀/배달 적층
-  destroyChart(stackKey);
-  const stackCtx=document.getElementById(stackCanvasId);
-  if(!stackCtx)return;
-
-  const stackLabels=[otherLabel,thisLabel];
-  // 누적 합계 (월~기준요일까지)
-  const hallVals=[sumOtherHall,sumThisHall];
-  const delVals=[sumOtherDel,sumThisDel];
-  const totals=[sumOtherTotal,sumThisTotal];
-
-  // % 데이터 (각 막대를 100%로 표시할지, 절대값으로 할지) → 절대값으로 두고 라벨로 % 표시
-  chartInstances[stackKey]=new Chart(stackCtx,{
-    type:"bar",
-    data:{
-      labels:stackLabels,
-      datasets:[
-        {label:"홀",data:hallVals,backgroundColor:"#e07856",stack:"a",borderRadius:{topLeft:0,topRight:0,bottomLeft:6,bottomRight:6},borderSkipped:false},
-        {label:"배달",data:delVals,backgroundColor:"#1e4d8c",stack:"a",borderRadius:{topLeft:6,topRight:6,bottomLeft:0,bottomRight:0},borderSkipped:false}
-      ]
-    },
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      plugins:{
-        legend:{position:"top",labels:{font:{family:"Pretendard,sans-serif",size:11},boxWidth:14,padding:8}},
-        title:{display:true,text:`${dowKr}요일까지 누적 (홀/배달)`,font:{family:"Pretendard,sans-serif",size:11,weight:"600"},color:"#666",padding:{bottom:6}},
-        tooltip:{
-          callbacks:{
-            label:c=>{
-              const totalForBar=totals[c.dataIndex]||0;
-              const pct=totalForBar?(c.parsed.y/totalForBar*100).toFixed(1):0;
-              return `${c.dataset.label}: ${fmt(c.parsed.y)} (${pct}%)`;
-            },
-            footer:(items)=>{
-              if(!items.length)return "";
-              const idx=items[0].dataIndex;
-              return `합계: ${fmt(totals[idx])}`;
-            }
-          }
-        },
-        // 데이터 라벨 (% 표시)
-        datalabels:false
-      },
-      scales:{
-        x:{stacked:true,ticks:{font:{family:"Pretendard,sans-serif",size:10}}},
-        y:{stacked:true,beginAtZero:true,ticks:{font:{family:"Pretendard,sans-serif",size:9},callback:v=>fmtK(v)}}
-      }
-    },
-    plugins:[{
-      id:'stackPctLabels',
-      afterDatasetsDraw(chart){
-        const ctx=chart.ctx;
-        ctx.save();
-        ctx.font='600 10px Pretendard,sans-serif';
-        ctx.fillStyle='#fff';
-        ctx.textAlign='center';
-        ctx.textBaseline='middle';
-        chart.data.datasets.forEach((dataset,dsIdx)=>{
-          const meta=chart.getDatasetMeta(dsIdx);
-          meta.data.forEach((bar,i)=>{
-            const total=totals[i]||0;
-            const val=dataset.data[i]||0;
-            if(!total||!val)return;
-            const pct=val/total*100;
-            if(pct<10)return; // 너무 작으면 안 그림
-            const{x,y,base}=bar;
-            const cy=(y+base)/2;
-            ctx.fillText(`${pct.toFixed(0)}%`,x,cy);
-          });
-        });
-        ctx.restore();
-      }
-    }]
-  });
-}
-
-function drawAccumChart(allRows,baseDay){
-  const D=baseDay.date;
-  const yearsAvail=[...new Set(allRows.map(r=>r.date.getFullYear()))].sort();
-  const baseYear=D.getFullYear();
-  const colorPalette=["#2d6a4f","#9e8865","#5fa8d3","#c4a77d","#7a9050","#e07856","#8a5a5a","#5a8a8a"];
-  const colors={};
-  yearsAvail.slice().sort((a,b)=>b-a).forEach((yr,i)=>{colors[yr]=colorPalette[i%colorPalette.length]});
-
-  const chksDiv=$("yearChks");
-  chksDiv.innerHTML=yearsAvail.map(yr=>{
-    const checked=(yr===baseYear||yr===baseYear-1)?"checked":"";
-    return `<label class="yearChk">
-      <input type="checkbox" data-year="${yr}" ${checked} style="accent-color:${colors[yr]}">
-      <span style="color:${colors[yr]};font-weight:600">${yr}년</span>
-    </label>`;
-  }).join("");
-
-  // X축: 1/1 ~ 12/31 고정
-  const labels=[];
-  for(let m=0;m<12;m++){
-    const lastDay=new Date(2001,m+1,0).getDate();
-    for(let d=1;d<=lastDay;d++)labels.push(`${m+1}/${d}`);
-  }
-
-  function buildSeries(yr){
-    let sum=0;const arr=[];
-    const start=new Date(yr,0,1);
-    const end=new Date(yr,11,31);
-    const d=new Date(start);
-    const today=new Date();today.setHours(0,0,0,0);
-    while(d<=end){
-      // 미래 날짜는 null
-      if(d>today){arr.push(null);d.setDate(d.getDate()+1);continue}
-      const r=findRow(allRows,d);
-      if(r&&r.total>0)sum+=r.total;
-      arr.push(sum);
-      d.setDate(d.getDate()+1);
-    }
-    return arr;
-  }
-
-  // 기준일 위치 (1/1부터 며칠째 인덱스)
-  function baseDayIdx(yr){
-    if(yr!==baseYear)return -1;
-    const start=new Date(yr,0,1);
-    return Math.floor((D-start)/86400000);
-  }
-
-  function render(){
-    const checked=Array.from(document.querySelectorAll("#yearChks input:checked")).map(c=>parseInt(c.dataset.year)).sort((a,b)=>b-a);
-    const datasets=checked.map((yr)=>{
-      const data=buildSeries(yr);
-      while(data.length<labels.length)data.push(null);
-      const isBase=yr===baseYear;
-      return{
-        label:yr+"년",
-        data,
-        borderColor:colors[yr],
-        backgroundColor:colors[yr]+"15",
-        borderWidth:isBase?2.5:1.8,
-        tension:0.2,
-        pointRadius:0,
-        fill:false,
-        borderDash:isBase?[]:[3,3]
-      };
-    });
-
-    // 기준일에 별 표시 (baseYear 데이터셋의 해당 인덱스)
-    const baseDsIdx=checked.indexOf(baseYear);
-    const baseStarIdx=baseDsIdx>=0?baseDayIdx(baseYear):-1;
-
-    destroyChart("ac");
-    const ctx=document.getElementById("cAccum");
-    if(!ctx)return;
-    chartInstances.ac=new Chart(ctx,{
-      type:"line",
-      data:{labels,datasets},
-      options:{
-        responsive:true,maintainAspectRatio:false,
-        plugins:{
-          legend:{display:false},
-          tooltip:{mode:"index",intersect:false,callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y?fmt(c.parsed.y):'-'}`}},
-          starMarker:baseDsIdx>=0?{point:baseStarIdx,datasetIdx:baseDsIdx,size:11}:false,
-          zoom:{
-            zoom:{
-              wheel:{enabled:true,speed:0.1},
-              pinch:{enabled:true},
-              drag:{enabled:false},
-              mode:'x'
-            },
-            pan:{enabled:true,mode:'x'},
-            limits:{x:{min:'original',max:'original'}}
-          }
-        },
-        scales:{
-          y:{beginAtZero:true,ticks:{font:{family:"Pretendard,sans-serif",size:10},callback:v=>fmtK(v)}},
-          x:{ticks:{font:{family:"Pretendard,sans-serif",size:9},maxTicksLimit:12,autoSkip:true}}
-        },
-        onDoubleClick:()=>{}
-      }
-    });
-
-    // 더블클릭 시 줌 리셋
-    ctx.ondblclick=()=>{if(chartInstances.ac&&chartInstances.ac.resetZoom)chartInstances.ac.resetZoom()};
-
-    const el=$("acCum");
-    if(checked.length>=2){
-      const cur=checked[0];
-      const prev=checked[1];
-      // 기준일까지의 누적값 비교 (기준일 이후는 null이라 마지막 유효값)
-      const curArr=buildSeries(cur);
-      const prevArr=buildSeries(prev);
-      const curEnd=baseYear===cur?baseDayIdx(cur):curArr.length-1;
-      const prevEnd=Math.min(curEnd,prevArr.length-1);
-      // 기준일 시점 비교 (작년 같은 날짜까지의 누적)
-      const curSum=curArr[curEnd]||0;
-      const prevSum=prevArr[prevEnd]||0;
-      const pct=prevSum?((curSum-prevSum)/prevSum)*100:null;
-      if(el){
-        if(pct!==null){el.textContent=`${cur}년 vs ${prev}년 (기준일 시점): ${pctText(pct)}`;el.className=`cumul ${pctClass(pct)}`}
-        else{el.textContent="-";el.className="cumul"}
-      }
-    }else if(el){
-      el.textContent="2개 이상 선택";el.className="cumul";
-    }
-  }
-
-  chksDiv.addEventListener("change",render);
-  render();
-}
-
-function drawYearWeekChart(allRows,latest){
-  const yearWeekMap={};
-  allRows.forEach(r=>{
-    const{year,week}=getISOWeek(r.date);
-    if(!yearWeekMap[year])yearWeekMap[year]=new Array(54).fill(null);
-    if(yearWeekMap[year][week]===null)yearWeekMap[year][week]=0;
-    yearWeekMap[year][week]+=r.total;
-  });
-  const years=Object.keys(yearWeekMap).map(Number).sort();
-  const labels=[];for(let i=1;i<=52;i++)labels.push(i+"주");
-  const baseColor=[45,106,79];
-  const datasets=years.map((y,i)=>{
-    const rev=years.length-1-i;
-    const op=rev===0?1:rev===1?0.55:rev===2?0.35:rev===3?0.22:0.15;
-    const w=rev===0?2.5:rev===1?2:1.5;
-    return{
-      label:y+"년",
-      data:yearWeekMap[y].slice(1,53),
-      borderColor:`rgba(${baseColor.join(",")},${op})`,
-      backgroundColor:`rgba(${baseColor.join(",")},${op*0.08})`,
-      borderWidth:w,tension:0.25,pointRadius:0,pointHoverRadius:4,spanGaps:false
-    };
-  });
-  destroyChart("yw");
-  chartInstances.yw=new Chart(document.getElementById("cYearWeek"),{
-    type:"line",
-    data:{labels,datasets},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      plugins:{
-        legend:{position:"top",labels:{font:{family:"Pretendard,sans-serif",size:11},boxWidth:14,padding:8}},
-        tooltip:{mode:"index",intersect:false,callbacks:{label:c=>c.parsed.y?`${c.dataset.label}: ${fmt(c.parsed.y)}`:`${c.dataset.label}: -`}}
-      },
-      scales:{
-        y:{beginAtZero:true,ticks:{font:{family:"Pretendard,sans-serif",size:10},callback:v=>fmtK(v)}},
-        x:{ticks:{font:{family:"Pretendard,sans-serif",size:9},maxTicksLimit:13,autoSkip:true}}
-      }
-    }
-  });
-}
 </script>
+<script src="report.js?v=261212"></script>
 </body>
 </html>
